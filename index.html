@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" dir="ltr">
+<html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -10,19 +10,34 @@
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
+    :root {
+      --bg-main: #f8fafc;
+      --border-soft: #cbd5e1;
+      --accent-mint: #2d8a75;
+      --accent-mint-light: #e7f5f1;
+      --accent-coral: #e57373;
+      --accent-coral-light: #fdecec;
+    }
     body {
-      font-family: 'Inter', 'Cairo', sans-serif;
-      background-color: #f8fafc;
+      font-family: 'Cairo', 'Inter', sans-serif;
+      background: radial-gradient(circle at top right, #eef7f4 0%, #f8fafc 45%, #f1f5f9 100%);
+      color: #0f172a;
+    }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(10px);
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 10px 30px -12px rgba(15, 23, 42, 0.08);
     }
     .room-zone {
       cursor: pointer;
-      transition: filter 0.2s ease, stroke-width 0.2s ease;
+      transition: transform 0.18s ease, filter 0.18s ease;
     }
     .room-zone:hover {
-      filter: brightness(0.95);
+      filter: brightness(0.97);
     }
     .room-selected {
-      stroke: #0f766e !important;
+      stroke: #2d8a75 !important;
       stroke-width: 5 !important;
     }
     .path-line {
@@ -33,226 +48,228 @@
       to { stroke-dashoffset: -40; }
     }
     #unicat-avatar {
-      transition: transform 0.65s ease-in-out;
-      filter: drop-shadow(0 4px 6px rgba(0,0,0,0.22));
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+      filter: drop-shadow(0 6px 10px rgba(15, 23, 42, 0.25));
     }
-    .cat-bounce {
-      animation: bounceCat 0.45s ease-in-out infinite alternate;
+    .cat-bob {
+      animation: catBob 0.45s ease-in-out infinite alternate;
     }
-    @keyframes bounceCat {
+    @keyframes catBob {
       from { transform: translateY(0px); }
       to { transform: translateY(-4px); }
     }
   </style>
 </head>
-<body class="text-slate-800 min-h-screen flex flex-col">
+<body class="min-h-screen flex flex-col">
 
-  <!-- Header -->
-  <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
-    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-2.5">
-        <div class="w-10 h-10 rounded-xl bg-teal-600 text-white flex items-center justify-center text-xl shadow-sm">🐱</div>
+  <!-- Modern Header -->
+  <header class="sticky top-0 z-20 bg-white/85 backdrop-blur-md border-b border-slate-200/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-teal-600 to-emerald-500 text-white flex items-center justify-center text-xl shadow-md shadow-teal-600/20">
+          🐱
+        </div>
         <div>
-          <h1 class="font-bold text-slate-900 leading-tight text-base sm:text-lg">UniCat Navigator</h1>
-          <p class="text-xs text-slate-500">خريطة الجامعة التفاعلية</p>
+          <div class="flex items-center gap-2">
+            <h1 id="appTitle" class="font-extrabold text-slate-900 text-base sm:text-lg tracking-tight">خريطة UniCat التفاعلية</h1>
+            <span id="badgeText" class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full bg-teal-50 text-teal-700 border border-teal-200">
+              مودرن v2
+            </span>
+          </div>
+          <p id="appSubtitle" class="text-xs text-slate-500">دليل الحرم الجامعي خطوة بخطوة</p>
         </div>
       </div>
 
       <div class="flex items-center gap-2">
-        <button id="langToggle" class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold hover:bg-slate-50 transition">
-          مصري / EN
+        <button id="langToggle" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50 transition">
+          مصري
         </button>
-        <button id="qrBtn" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 transition">
+        <button id="qrBtn" class="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 transition shadow-sm">
           QR Code
         </button>
       </div>
     </div>
   </header>
 
-  <main class="max-w-6xl mx-auto w-full px-4 py-5 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5">
+  <!-- Main Workspace -->
+  <main class="max-w-7xl mx-auto w-full px-4 sm:px-6 py-6 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6">
 
-    <!-- Controls & Directions -->
-    <section class="lg:col-span-4 space-y-4">
-      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-2.5">
+    <!-- Left Sidebar -->
+    <section class="lg:col-span-4 space-y-5">
+      <div class="glass-card rounded-3xl p-5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3.5">
           <div>
-            <label for="fromSelect" class="block text-[11px] font-semibold text-slate-500 mb-1">من فين؟ / From</label>
-            <select id="fromSelect" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-teal-500">
-              <option value="start">You Are Here (Reception)</option>
-              <option value="room_52_iot">Room 52 (IoT Lab)</option>
-              <option value="relish_cafeteria">Relish Cafeteria</option>
-              <option value="auditorium">Auditorium</option>
-              <option value="room_07">Room 07</option>
-              <option value="room_06">Room 06</option>
-              <option value="room_05">Room 05</option>
-              <option value="clinic">Clinic</option>
-              <option value="large_electrical_lab">Electrical Lab</option>
-              <option value="lost_and_found">Lost &amp; Found</option>
-              <option value="grab_door">Grab Door</option>
-            </select>
+            <label for="fromSelect" id="fromLabel" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+              من فين؟
+            </label>
+            <select id="fromSelect" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50/70 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white"></select>
           </div>
           <div>
-            <label for="toSelect" class="block text-[11px] font-semibold text-slate-500 mb-1">رايح فين؟ / To</label>
-            <select id="toSelect" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-teal-500">
-              <option value="room_07">Room 07</option>
-              <option value="room_06">Room 06</option>
-              <option value="room_05">Room 05</option>
-              <option value="clinic">Clinic</option>
-              <option value="room_52_iot">Room 52 (IoT Lab)</option>
-              <option value="relish_cafeteria">Relish Cafeteria</option>
-              <option value="auditorium">Auditorium</option>
-              <option value="large_electrical_lab">Electrical Lab</option>
-              <option value="lost_and_found">Lost &amp; Found</option>
-              <option value="grab_door">Grab Door</option>
-            </select>
+            <label for="toSelect" id="toLabel" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+              رايح فين؟
+            </label>
+            <select id="toSelect" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50/70 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white"></select>
           </div>
         </div>
 
-        <label class="block text-sm font-bold text-slate-800 mb-1" id="searchLabel">بحث سريع / Quick Search</label>
+        <label for="searchInput" id="searchLabel" class="block text-xs font-bold text-slate-700 mb-1.5">بحث سريع</label>
         <div class="flex gap-2">
-          <input id="searchInput" type="text" placeholder="اكتب مثلاً: 07, Clinic, IoT"
-                 class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
-          <button id="goBtn" class="px-4 py-2 rounded-xl bg-teal-600 text-white text-sm font-semibold hover:bg-teal-700 transition">
+          <input id="searchInput" type="text" placeholder="اكتب مثلاً: 07، العيادة، IoT"
+                 class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          <button id="goBtn" class="px-4 py-2.5 rounded-xl bg-teal-600 text-white text-sm font-bold hover:bg-teal-700 transition shadow-sm">
             روح
           </button>
         </div>
 
-        <!-- Quick Chips -->
-        <div class="flex flex-wrap gap-1.5 mt-3">
-          <button class="chip px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-xs font-medium" data-room="room_07">Room 07</button>
-          <button class="chip px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-xs font-medium" data-room="room_06">Room 06</button>
-          <button class="chip px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-xs font-medium" data-room="room_05">Room 05</button>
-          <button class="chip px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-medium" data-room="clinic">Clinic</button>
-          <button class="chip px-2.5 py-1 rounded-full bg-cyan-50 text-cyan-800 border border-cyan-200 text-xs font-medium" data-room="room_52_iot">Room 52 (IoT)</button>
-          <button class="chip px-2.5 py-1 rounded-full bg-orange-50 text-orange-800 border border-orange-200 text-xs font-medium" data-room="relish_cafeteria">Relish</button>
-          <button class="chip px-2.5 py-1 rounded-full bg-purple-50 text-purple-800 border border-purple-200 text-xs font-medium" data-room="auditorium">Auditorium</button>
+        <!-- Quick Destinations -->
+        <div class="flex flex-wrap gap-1.5 mt-3.5">
+          <button class="chip px-3 py-1.5 rounded-full bg-amber-50 text-amber-900 border border-amber-200/80 text-xs font-semibold hover:bg-amber-100 transition" data-room="room_07"></button>
+          <button class="chip px-3 py-1.5 rounded-full bg-amber-50 text-amber-900 border border-amber-200/80 text-xs font-semibold hover:bg-amber-100 transition" data-room="room_06"></button>
+          <button class="chip px-3 py-1.5 rounded-full bg-amber-50 text-amber-900 border border-amber-200/80 text-xs font-semibold hover:bg-amber-100 transition" data-room="room_05"></button>
+          <button class="chip px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-900 border border-emerald-200/80 text-xs font-semibold hover:bg-emerald-100 transition" data-room="clinic"></button>
+          <button class="chip px-3 py-1.5 rounded-full bg-cyan-50 text-cyan-900 border border-cyan-200/80 text-xs font-semibold hover:bg-cyan-100 transition" data-room="room_52_iot"></button>
+          <button class="chip px-3 py-1.5 rounded-full bg-orange-50 text-orange-900 border border-orange-200/80 text-xs font-semibold hover:bg-orange-100 transition" data-room="relish_cafeteria"></button>
+          <button class="chip px-3 py-1.5 rounded-full bg-purple-50 text-purple-900 border border-purple-200/80 text-xs font-semibold hover:bg-purple-100 transition" data-room="auditorium"></button>
         </div>
       </div>
 
-      <!-- Step-by-step Card -->
-      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+      <!-- Step-by-step Guidance -->
+      <div class="glass-card rounded-3xl p-5">
         <div class="flex items-center justify-between mb-3">
-          <h2 class="font-bold text-slate-900 text-sm" id="dirTitle">خطوات الطريق مع UniCat</h2>
-          <button id="replayBtn" class="text-xs font-semibold text-teal-700 hover:underline hidden">إعادة المشي 🔄</button>
+          <h2 id="dirTitle" class="font-bold text-slate-900 text-sm">خطوات الطريق مع UniCat</h2>
+          <button id="replayBtn" class="text-xs font-bold text-teal-700 hover:text-teal-800 hidden">إعادة المشي 🔄</button>
         </div>
         <div id="directionsList" class="space-y-2.5 text-sm text-slate-700">
-          <p class="text-slate-500 text-xs">اختار نقطة البداية والوجهة (أو اضغط على أي قاعة)، و UniCat هتمشي معاك خطوة بخطوة!</p>
+          <p id="emptyDirText" class="text-slate-500 text-xs">اختار نقطة البداية والوجهة، و UniCat هتمشي معاك خطوة بخطوة.</p>
         </div>
       </div>
     </section>
 
-    <!-- Map Section -->
-    <section class="lg:col-span-8 bg-white rounded-2xl p-3 sm:p-4 border border-slate-200 shadow-sm overflow-hidden flex flex-col">
-      <div class="relative w-full aspect-[16/9] bg-slate-50 rounded-xl border border-slate-200 overflow-hidden">
-        <svg id="campusMap" viewBox="0 0 1000 1000" class="w-full h-full select-none">
-          <!-- Outer Campus Shell -->
-          <rect x="45" y="245" width="910" height="645" rx="12" fill="#e2e8f0" stroke="#94a3b8" stroke-width="6"/>
+    <!-- Map Canvas -->
+    <section class="lg:col-span-8 glass-card rounded-3xl p-4 sm:p-5 flex flex-col">
+      <div class="flex items-center justify-between mb-3 px-1">
+        <div class="flex items-center gap-2 text-xs font-semibold text-slate-600">
+          <span class="inline-block w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+          <span id="legendReception">الاستقبال</span>
+          <span class="inline-block w-2.5 h-2.5 rounded-full bg-teal-600 ms-2"></span>
+          <span id="legendRoute">مسار UniCat</span>
+        </div>
+        <span id="mapHint" class="text-xs text-slate-400 font-medium">اضغط على أي قاعة للتوجيه</span>
+      </div>
 
-          <!-- Corridors Background -->
-          <rect x="54" y="469" width="891" height="45" fill="#f8fafc" />
-          <rect x="236" y="254" width="49" height="215" fill="#f8fafc" />
-          <rect x="488" y="254" width="89" height="308" fill="#f8fafc" />
+      <div class="relative w-full aspect-[16/9] bg-slate-50 rounded-2xl border border-slate-200/90 overflow-hidden">
+        <svg id="campusMap" viewBox="0 0 1000 1000" class="w-full h-full select-none">
+          <defs>
+            <linearGradient id="hallGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#f8fafc" />
+              <stop offset="100%" stop-color="#eef2f6" />
+            </linearGradient>
+          </defs>
+
+          <!-- Outer Shell -->
+          <rect x="45" y="245" width="910" height="645" rx="22" fill="#e2e8f0" stroke="#94a3b8" stroke-width="5"/>
+
+          <!-- Corridors -->
+          <rect x="54" y="469" width="891" height="45" fill="#ffffff" />
+          <rect x="236" y="254" width="49" height="215" fill="#ffffff" />
+          <rect x="488" y="254" width="89" height="308" fill="#ffffff" />
 
           <!-- Grand Reception Hall -->
-          <rect x="236" y="469" width="341" height="409" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="2"/>
-          <text x="406" y="590" text-anchor="middle" font-size="19" font-weight="700" fill="#475569">GRAND RECEPTION HALL</text>
+          <rect x="236" y="469" width="341" height="409" fill="url(#hallGrad)" stroke="#cbd5e1" stroke-width="2"/>
+          <text id="mapHallLabel" x="406" y="590" text-anchor="middle" font-size="18" font-weight="700" fill="#64748b">صالة الاستقبال الرئيسية</text>
 
           <!-- Main Entrance -->
-          <rect x="377" y="876" width="59" height="34" fill="#cbd5e1" stroke="#64748b" stroke-width="2"/>
-          <text x="406" y="945" text-anchor="middle" font-size="16" font-weight="700" fill="#0f172a">MAIN ENTRANCE</text>
+          <rect x="377" y="876" width="59" height="34" rx="6" fill="#cbd5e1" stroke="#64748b" stroke-width="2"/>
+          <text id="mapEntranceLabel" x="406" y="945" text-anchor="middle" font-size="15" font-weight="800" fill="#0f172a">المدخل الرئيسي</text>
 
           <!-- Reception Desk -->
-          <rect x="248" y="612" width="66" height="163" rx="14" fill="#cbd5e1" stroke="#64748b" stroke-width="2"/>
-          <text x="281" y="700" text-anchor="middle" font-size="13" font-weight="700" fill="#1e293b" transform="rotate(-90 281 700)">RECEPTION</text>
+          <rect x="248" y="612" width="66" height="163" rx="16" fill="#cbd5e1" stroke="#64748b" stroke-width="2"/>
+          <text id="mapDeskLabel" x="281" y="700" text-anchor="middle" font-size="13" font-weight="700" fill="#1e293b" transform="rotate(-90 281 700)">الاستقبال</text>
 
           <!-- Rooms -->
           <g class="room-zone" data-id="relish_cafeteria">
-            <rect x="54" y="254" width="182" height="215" rx="6" fill="#fed7aa" stroke="#f97316" stroke-width="3"/>
-            <text x="145" y="355" text-anchor="middle" font-size="18" font-weight="700" fill="#7c2d12">RELISH</text>
-            <text x="145" y="380" text-anchor="middle" font-size="13" font-weight="600" fill="#9a3412">(Cafeteria)</text>
+            <rect x="54" y="254" width="182" height="215" rx="12" fill="#fed7aa" stroke="#fb923c" stroke-width="3"/>
+            <text id="mapRelishTitle" x="145" y="355" text-anchor="middle" font-size="18" font-weight="800" fill="#7c2d12">ريليش</text>
+            <text id="mapRelishSub" x="145" y="380" text-anchor="middle" font-size="13" font-weight="600" fill="#9a3412">(كافتيريا)</text>
           </g>
 
           <g class="room-zone" data-id="room_52_iot">
-            <rect x="54" y="562" width="182" height="215" rx="6" fill="#cffafe" stroke="#06b6d4" stroke-width="3"/>
-            <text x="145" y="665" text-anchor="middle" font-size="17" font-weight="700" fill="#164e63">ROOM 52</text>
-            <text x="145" y="690" text-anchor="middle" font-size="14" font-weight="600" fill="#0e7490">IoT Lab</text>
+            <rect x="54" y="562" width="182" height="215" rx="12" fill="#cffafe" stroke="#22d3ee" stroke-width="3"/>
+            <text id="mapIotTitle" x="145" y="665" text-anchor="middle" font-size="17" font-weight="800" fill="#164e63">قاعة 52</text>
+            <text id="mapIotSub" x="145" y="690" text-anchor="middle" font-size="14" font-weight="600" fill="#0e7490">معمل IoT</text>
           </g>
 
           <g class="room-zone" data-id="auditorium">
-            <rect x="285" y="254" width="203" height="215" rx="6" fill="#e9d5ff" stroke="#a855f7" stroke-width="3"/>
-            <text x="386" y="365" text-anchor="middle" font-size="18" font-weight="700" fill="#581c87">AUDITORIUM</text>
+            <rect x="285" y="254" width="203" height="215" rx="12" fill="#ede9fe" stroke="#a78bfa" stroke-width="3"/>
+            <text id="mapAudLabel" x="386" y="365" text-anchor="middle" font-size="18" font-weight="800" fill="#5b21b6">المدرج</text>
           </g>
 
           <g class="room-zone" data-id="room_07">
-            <rect x="576" y="254" width="91" height="215" rx="6" fill="#fef08a" stroke="#eab308" stroke-width="3"/>
-            <text x="621" y="365" text-anchor="middle" font-size="16" font-weight="700" fill="#713f12">ROOM 07</text>
+            <rect x="576" y="254" width="91" height="215" rx="12" fill="#fef08a" stroke="#eab308" stroke-width="3"/>
+            <text id="mapR07Label" x="621" y="365" text-anchor="middle" font-size="16" font-weight="800" fill="#713f12">قاعة 07</text>
           </g>
 
           <g class="room-zone" data-id="room_06">
-            <rect x="667" y="265" width="92" height="204" rx="6" fill="#fef08a" stroke="#eab308" stroke-width="3"/>
-            <text x="713" y="365" text-anchor="middle" font-size="16" font-weight="700" fill="#713f12">ROOM 06</text>
+            <rect x="667" y="265" width="92" height="204" rx="12" fill="#fef08a" stroke="#eab308" stroke-width="3"/>
+            <text id="mapR06Label" x="713" y="365" text-anchor="middle" font-size="16" font-weight="800" fill="#713f12">قاعة 06</text>
           </g>
 
           <g class="room-zone" data-id="room_05">
-            <rect x="759" y="265" width="92" height="204" rx="6" fill="#fef08a" stroke="#eab308" stroke-width="3"/>
-            <text x="805" y="365" text-anchor="middle" font-size="16" font-weight="700" fill="#713f12">ROOM 05</text>
+            <rect x="759" y="265" width="92" height="204" rx="12" fill="#fef08a" stroke="#eab308" stroke-width="3"/>
+            <text id="mapR05Label" x="805" y="365" text-anchor="middle" font-size="16" font-weight="800" fill="#713f12">قاعة 05</text>
           </g>
 
           <g class="room-zone" data-id="grab_door">
-            <rect x="851" y="265" width="94" height="204" rx="6" fill="#fef9c3" stroke="#ca8a04" stroke-width="3"/>
-            <text x="898" y="358" text-anchor="middle" font-size="14" font-weight="700" fill="#713f12">GRAB</text>
-            <text x="898" y="378" text-anchor="middle" font-size="14" font-weight="700" fill="#713f12">DOOR</text>
+            <rect x="851" y="265" width="94" height="204" rx="12" fill="#fef9c3" stroke="#ca8a04" stroke-width="3"/>
+            <text id="mapGrabTop" x="898" y="358" text-anchor="middle" font-size="14" font-weight="800" fill="#713f12">باب</text>
+            <text id="mapGrabBot" x="898" y="378" text-anchor="middle" font-size="14" font-weight="800" fill="#713f12">جراب</text>
           </g>
 
           <g class="room-zone" data-id="large_electrical_lab">
-            <rect x="576" y="508" width="149" height="269" rx="6" fill="#dbeafe" stroke="#3b82f6" stroke-width="3"/>
-            <text x="650" y="635" text-anchor="middle" font-size="15" font-weight="700" fill="#1e3a8a">ELECTRICAL</text>
-            <text x="650" y="657" text-anchor="middle" font-size="15" font-weight="700" fill="#1e3a8a">LAB</text>
+            <rect x="576" y="508" width="149" height="269" rx="12" fill="#dbeafe" stroke="#60a5fa" stroke-width="3"/>
+            <text id="mapElecTop" x="650" y="635" text-anchor="middle" font-size="15" font-weight="800" fill="#1e3a8a">معمل</text>
+            <text id="mapElecBot" x="650" y="657" text-anchor="middle" font-size="15" font-weight="800" fill="#1e3a8a">الكهربا</text>
           </g>
 
           <g class="room-zone" data-id="lost_and_found">
-            <rect x="734" y="508" width="62" height="142" rx="6" fill="#e0f2fe" stroke="#0284c7" stroke-width="3"/>
-            <text x="765" y="575" text-anchor="middle" font-size="11" font-weight="700" fill="#0c4a6e">LOST &amp;</text>
-            <text x="765" y="592" text-anchor="middle" font-size="11" font-weight="700" fill="#0c4a6e">FOUND</text>
+            <rect x="734" y="508" width="62" height="142" rx="10" fill="#e0f2fe" stroke="#38bdf8" stroke-width="3"/>
+            <text id="mapLostTop" x="765" y="575" text-anchor="middle" font-size="11" font-weight="800" fill="#0c4a6e">المفقودات</text>
+            <text id="mapLostBot" x="765" y="592" text-anchor="middle" font-size="11" font-weight="800" fill="#0c4a6e"></text>
           </g>
 
           <g class="room-zone" data-id="clinic">
-            <rect x="796" y="508" width="149" height="269" rx="6" fill="#d1fae5" stroke="#10b981" stroke-width="3"/>
-            <text x="870" y="645" text-anchor="middle" font-size="18" font-weight="700" fill="#064e3b">CLINIC ✚</text>
+            <rect x="796" y="508" width="149" height="269" rx="12" fill="#d1fae5" stroke="#34d399" stroke-width="3"/>
+            <text id="mapClinicLabel" x="870" y="645" text-anchor="middle" font-size="18" font-weight="800" fill="#064e3b">العيادة ✚</text>
           </g>
 
-          <!-- You Are Here Marker -->
-          <circle cx="402" cy="785" r="14" fill="#ef4444" stroke="#ffffff" stroke-width="3"/>
-          <text x="402" y="822" text-anchor="middle" font-size="13" font-weight="800" fill="#b91c1c">YOU ARE HERE</text>
+          <!-- Reception Origin Marker -->
+          <circle cx="402" cy="785" r="13" fill="#f08080" stroke="#ffffff" stroke-width="3.5"/>
+          <text id="mapHereLabel" x="402" y="822" text-anchor="middle" font-size="13" font-weight="800" fill="#b91c1c">إنت هنا</text>
 
-          <!-- Dynamic Path Layer -->
-          <polyline id="routeLine" points="" fill="none" stroke="#0f766e" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" class="path-line" />
+          <!-- Route Line -->
+          <polyline id="routeLine" points="" fill="none" stroke="#2d8a75" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" class="path-line" />
 
           <!-- Animated UniCat Avatar -->
           <g id="unicat-avatar" transform="translate(402, 785)">
-            <g class="cat-bounce">
-              <circle cx="0" cy="0" r="24" fill="#0f766e" stroke="#ffffff" stroke-width="3.5"/>
-              <polygon points="-16,-14 -8,-28 -2,-16" fill="#0f766e" stroke="#ffffff" stroke-width="2"/>
-              <polygon points="16,-14 8,-28 2,-16" fill="#0f766e" stroke="#ffffff" stroke-width="2"/>
+            <g class="cat-bob">
+              <circle cx="0" cy="0" r="24" fill="#2d8a75" stroke="#ffffff" stroke-width="3.5"/>
+              <polygon points="-16,-14 -8,-28 -2,-16" fill="#2d8a75" stroke="#ffffff" stroke-width="2"/>
+              <polygon points="16,-14 8,-28 2,-16" fill="#2d8a75" stroke="#ffffff" stroke-width="2"/>
               <text x="0" y="8" text-anchor="middle" font-size="24">🐱</text>
             </g>
           </g>
         </svg>
       </div>
-      <div class="mt-2.5 flex items-center justify-between text-xs text-slate-500 px-1">
-        <span>اضغط على أي قاعة عشان القطة تروح لها من نقطة البداية</span>
-        <span>UniCat Reception Robot • Live Map</span>
-      </div>
     </section>
   </main>
 
   <!-- QR Modal -->
-  <div id="qrModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50 p-4">
-    <div class="bg-white rounded-2xl p-5 max-w-xs w-full text-center shadow-xl">
-      <h3 class="font-bold text-slate-900 mb-1">Scan to open on phone</h3>
+  <div id="qrModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-3xl p-6 max-w-xs w-full text-center shadow-2xl border border-slate-100">
+      <h3 id="qrTitle" class="font-extrabold text-slate-900 mb-1">امسح الكود لفتح الخريطة</h3>
       <p class="text-xs text-slate-500 mb-4 break-all" id="qrUrlText"></p>
-      <div id="qrcodeBox" class="flex justify-center p-3 bg-white border border-slate-200 rounded-xl mb-4"></div>
-      <button id="closeQrBtn" class="w-full py-2 rounded-xl bg-slate-900 text-white text-sm font-semibold">Close</button>
+      <div id="qrcodeBox" class="flex justify-center p-3 bg-slate-50 border border-slate-200 rounded-2xl mb-4"></div>
+      <button id="closeQrBtn" class="w-full py-2.5 rounded-xl bg-slate-900 text-white text-sm font-bold hover:bg-slate-800 transition">إغلاق</button>
     </div>
   </div>
 
@@ -295,37 +312,257 @@
       clinic: ['room_05']
     };
 
-    const originLabels = {
-      start: { ar: 'الاستقبال (You Are Here)', en: 'Reception (You Are Here)' },
-      room_52_iot: { ar: 'روم 52 (IoT)', en: 'Room 52 (IoT Lab)' },
-      relish_cafeteria: { ar: 'كافتيريا Relish', en: 'Relish Cafeteria' },
-      auditorium: { ar: 'المدرج', en: 'Auditorium' },
-      room_07: { ar: 'Room 07', en: 'Room 07' },
-      room_06: { ar: 'Room 06', en: 'Room 06' },
-      room_05: { ar: 'Room 05', en: 'Room 05' },
-      clinic: { ar: 'العيادة', en: 'Clinic' },
-      large_electrical_lab: { ar: 'معمل الكهربا', en: 'Electrical Lab' },
-      lost_and_found: { ar: 'Lost & Found', en: 'Lost & Found' },
-      grab_door: { ar: 'Grab Door', en: 'Grab Door' }
+    const i18n = {
+      ar: {
+        dir: 'rtl',
+        langAttr: 'ar',
+        toggleLabel: 'مصري',
+        appTitle: 'خريطة UniCat التفاعلية',
+        badgeText: 'مودرن v2',
+        appSubtitle: 'دليل الحرم الجامعي خطوة بخطوة',
+        qrBtn: 'QR Code',
+        fromLabel: 'من فين؟',
+        toLabel: 'رايح فين؟',
+        searchLabel: 'بحث سريع',
+        searchPlaceholder: 'اكتب مثلاً: 07، العيادة، IoT',
+        goBtn: 'روح',
+        dirTitle: 'خطوات الطريق مع UniCat',
+        replayBtn: 'إعادة المشي 🔄',
+        emptyDirText: 'اختار نقطة البداية والوجهة، و UniCat هتمشي معاك خطوة بخطوة.',
+        legendReception: 'الاستقبال',
+        legendRoute: 'مسار UniCat',
+        mapHint: 'اضغط على أي قاعة للتوجيه',
+        qrTitle: 'امسح الكود لفتح الخريطة',
+        closeQrBtn: 'إغلاق',
+        mapHallLabel: 'صالة الاستقبال الرئيسية',
+        mapEntranceLabel: 'المدخل الرئيسي',
+        mapDeskLabel: 'الاستقبال',
+        mapRelishTitle: 'ريليش',
+        mapRelishSub: '(كافتيريا)',
+        mapIotTitle: 'قاعة 52',
+        mapIotSub: 'معمل IoT',
+        mapAudLabel: 'المدرج',
+        mapR07Label: 'قاعة 07',
+        mapR06Label: 'قاعة 06',
+        mapR05Label: 'قاعة 05',
+        mapGrabTop: 'باب',
+        mapGrabBot: 'جراب',
+        mapElecTop: 'معمل',
+        mapElecBot: 'الكهربا',
+        mapLostTop: 'المفقودات',
+        mapLostBot: '',
+        mapClinicLabel: 'العيادة ✚',
+        mapHereLabel: 'إنت هنا',
+        places: {
+          start: 'الاستقبال (إنت هنا)',
+          room_52_iot: 'قاعة 52 (معمل IoT)',
+          relish_cafeteria: 'كافتيريا ريليش',
+          auditorium: 'المدرج',
+          room_07: 'قاعة 07',
+          room_06: 'قاعة 06',
+          room_05: 'قاعة 05',
+          clinic: 'العيادة',
+          large_electrical_lab: 'معمل الكهربا',
+          lost_and_found: 'المفقودات',
+          grab_door: 'باب جراب'
+        },
+        steps: {
+          room_07: 'ادخل يمين في الممر الرئيسي، وهتلاقي قاعة 07 أول قاعة على شمالك.',
+          room_06: 'ادخل يمين في الممر الرئيسي، عدّي قاعة 07، وهتلاقي قاعة 06 تاني قاعة على شمالك.',
+          room_05: 'ادخل يمين في الممر الرئيسي، عدّي 07 و 06، وهتلاقي قاعة 05 على شمالك.',
+          grab_door: 'كمّل في الممر الرئيسي للآخر خالص بعد قاعة 05، هتلاقي باب جراب على شمالك.',
+          clinic: 'ادخل يمين في الممر الرئيسي وكمّل للآخر خالص، هتلاقي العيادة على يمينك.',
+          lost_and_found: 'ادخل يمين في الممر الرئيسي بعد معمل الكهربا على طول، هتلاقي المفقودات على يمينك.',
+          large_electrical_lab: 'ادخل يمين أول الممر الرئيسي، هتلاقي معمل الكهربا الكبير على يمينك.',
+          auditorium: 'كمّل في الصالة قدامك على طول، هتلاقي المدرج في وشك.',
+          relish_cafeteria: 'ادخل الممر الجانبي اللي جنب الاستقبال، هتلاقي كافتيريا ريليش على يمينك.',
+          room_52_iot: 'ادخل الممر الجانبي اللي جنب الاستقبال، هتلاقي قاعة 52 بتاعت الـ IoT على شمالك.'
+        },
+        samePlace: (p) => `إنت أصلاً في ${p}!`,
+        fromIotPrefix: 'اطلع من باب قاعة 52 (IoT) للممر الجانبي، عدّي على الاستقبال، وبعدين ',
+        fromPrefix: (p) => `ابدأ من ${p}، وبعدين `
+      },
+      en: {
+        dir: 'ltr',
+        langAttr: 'en',
+        toggleLabel: 'English',
+        appTitle: 'UniCat Navigator',
+        badgeText: 'Modern v2',
+        appSubtitle: 'Interactive Campus Floor Plan',
+        qrBtn: 'QR Code',
+        fromLabel: 'From',
+        toLabel: 'To',
+        searchLabel: 'Quick Search',
+        searchPlaceholder: 'Type e.g. 07, Clinic, IoT',
+        goBtn: 'Go',
+        dirTitle: 'Step-by-Step with UniCat',
+        replayBtn: 'Replay Walk 🔄',
+        emptyDirText: 'Pick a start point and destination, and UniCat will guide you step by step.',
+        legendReception: 'Reception',
+        legendRoute: 'UniCat Route',
+        mapHint: 'Click any room to navigate',
+        qrTitle: 'Scan to open on phone',
+        closeQrBtn: 'Close',
+        mapHallLabel: 'GRAND RECEPTION HALL',
+        mapEntranceLabel: 'MAIN ENTRANCE',
+        mapDeskLabel: 'RECEPTION',
+        mapRelishTitle: 'RELISH',
+        mapRelishSub: '(Cafeteria)',
+        mapIotTitle: 'ROOM 52',
+        mapIotSub: 'IoT Lab',
+        mapAudLabel: 'AUDITORIUM',
+        mapR07Label: 'ROOM 07',
+        mapR06Label: 'ROOM 06',
+        mapR05Label: 'ROOM 05',
+        mapGrabTop: 'GRAB',
+        mapGrabBot: 'DOOR',
+        mapElecTop: 'ELECTRICAL',
+        mapElecBot: 'LAB',
+        mapLostTop: 'LOST &',
+        mapLostBot: 'FOUND',
+        mapClinicLabel: 'CLINIC ✚',
+        mapHereLabel: 'YOU ARE HERE',
+        places: {
+          start: 'Reception (You Are Here)',
+          room_52_iot: 'Room 52 (IoT Lab)',
+          relish_cafeteria: 'Relish Cafeteria',
+          auditorium: 'Auditorium',
+          room_07: 'Room 07',
+          room_06: 'Room 06',
+          room_05: 'Room 05',
+          clinic: 'Clinic',
+          large_electrical_lab: 'Electrical Lab',
+          lost_and_found: 'Lost & Found',
+          grab_door: 'Grab Door'
+        },
+        steps: {
+          room_07: 'turn right into the main corridor, and Room 07 is the first room on your left.',
+          room_06: 'turn right into the main corridor, pass Room 07, and Room 06 is the second room on your left.',
+          room_05: 'turn right into the main corridor, pass Rooms 07 & 06, and Room 05 is on your left.',
+          grab_door: 'continue to the end of the main corridor past Room 05; Grab Door is on your left.',
+          clinic: 'turn right into the main corridor and go all the way down; the Clinic is on your right.',
+          lost_and_found: 'turn right into the main corridor just past the Electrical Lab; Lost & Found is on your right.',
+          large_electrical_lab: 'turn right at the start of the main corridor; the Electrical Lab is on your right.',
+          auditorium: 'head straight across the reception hall; the Auditorium is right in front of you.',
+          relish_cafeteria: 'take the side corridor next to reception; Relish Cafeteria is on your right.',
+          room_52_iot: 'take the side corridor next to reception; Room 52 (IoT Lab) is on your left.'
+        },
+        samePlace: (p) => `You are already at ${p}!`,
+        fromIotPrefix: 'Exit Room 52 (IoT) to the side corridor, pass the reception hall, then ',
+        fromPrefix: (p) => `Start from ${p}, then `
+      },
+      both: {
+        dir: 'rtl',
+        langAttr: 'ar',
+        toggleLabel: 'مصري + EN'
+      }
     };
 
-    const roomsInfo = {
-      room_07: { name: 'Room 07', ar: 'ادخل يمين في الممر الرئيسي، وهتلاقي Room 07 أول قاعة على شمالك.', en: 'turn right into the main corridor, and Room 07 is the first room on your left.' },
-      room_06: { name: 'Room 06', ar: 'ادخل يمين في الممر الرئيسي، عدّي Room 07، وهتلاقي Room 06 تاني قاعة على شمالك.', en: 'turn right into the main corridor, pass Room 07, and Room 06 is the second room on your left.' },
-      room_05: { name: 'Room 05', ar: 'ادخل يمين في الممر الرئيسي، عدّي 07 و 06، وهتلاقي Room 05 على شمالك.', en: 'turn right into the main corridor, pass Rooms 07 & 06, and Room 05 is on your left.' },
-      grab_door: { name: 'Grab Door', ar: 'كمّل في الممر الرئيسي للآخر خالص بعد Room 05، هتلاقي Grab Door على شمالك.', en: 'continue to the end of the main corridor past Room 05; Grab Door is on your left.' },
-      clinic: { name: 'Clinic', ar: 'ادخل يمين في الممر الرئيسي وكمّل للآخر خالص، هتلاقي العيادة على يمينك.', en: 'turn right into the main corridor and go all the way down; the Clinic is on your right.' },
-      lost_and_found: { name: 'Lost & Found', ar: 'ادخل يمين في الممر الرئيسي بعد معمل الكهربا على طول، هتلاقي Lost & Found على يمينك.', en: 'turn right into the main corridor just past the Electrical Lab; Lost & Found is on your right.' },
-      large_electrical_lab: { name: 'Electrical Lab', ar: 'ادخل يمين أول الممر الرئيسي، هتلاقي معمل الكهربا الكبير على يمينك.', en: 'turn right at the start of the main corridor; the Electrical Lab is on your right.' },
-      auditorium: { name: 'Auditorium', ar: 'كمّل في الصالة قدامك على طول، هتلاقي المدرج في وشك.', en: 'head straight across the reception hall; the Auditorium is right in front of you.' },
-      relish_cafeteria: { name: 'Relish Cafeteria', ar: 'ادخل الممر الجانبي اللي جنب الاستقبال، هتلاقي كافتيريا Relish على يمينك.', en: 'take the side corridor next to reception; Relish Cafeteria is on your right.' },
-      room_52_iot: { name: 'Room 52 (IoT)', ar: 'ادخل الممر الجانبي اللي جنب الاستقبال، هتلاقي Room 52 بتاعت الـ IoT على شمالك.', en: 'take the side corridor next to reception; Room 52 (IoT Lab) is on your left.' }
-    };
+    const fromKeys = [
+      'start', 'room_52_iot', 'relish_cafeteria', 'auditorium',
+      'room_07', 'room_06', 'room_05', 'clinic',
+      'large_electrical_lab', 'lost_and_found', 'grab_door'
+    ];
+    const toKeys = [
+      'room_07', 'room_06', 'room_05', 'clinic',
+      'room_52_iot', 'relish_cafeteria', 'auditorium',
+      'large_electrical_lab', 'lost_and_found', 'grab_door'
+    ];
 
-    let currentLang = 'both';
+    let langMode = 'ar'; // 'ar' -> 'en' -> 'both'
     let currentFrom = 'start';
     let lastDest = null;
     let walkTimer = null;
+
+    function getUiPack() {
+      return langMode === 'en' ? i18n.en : i18n.ar;
+    }
+
+    function populateSelects() {
+      const fromSel = document.getElementById('fromSelect');
+      const toSel = document.getElementById('toSelect');
+      const prevFrom = currentFrom;
+      const prevTo = lastDest || 'room_07';
+
+      const formatLabel = (key) => {
+        if (langMode === 'both') return `${i18n.ar.places[key]} / ${i18n.en.places[key]}`;
+        return getUiPack().places[key];
+      };
+
+      fromSel.innerHTML = fromKeys.map(k => `<option value="${k}">${formatLabel(k)}</option>`).join('');
+      toSel.innerHTML = toKeys.map(k => `<option value="${k}">${formatLabel(k)}</option>`).join('');
+
+      fromSel.value = prevFrom;
+      toSel.value = prevTo;
+    }
+
+    function applyLanguage() {
+      const pack = getUiPack();
+      const modeMeta = i18n[langMode];
+
+      document.documentElement.lang = modeMeta.langAttr;
+      document.documentElement.dir = modeMeta.dir;
+      document.body.style.fontFamily = langMode === 'en' ? "'Inter', 'Cairo', sans-serif" : "'Cairo', 'Inter', sans-serif";
+
+      document.getElementById('langToggle').textContent = modeMeta.toggleLabel;
+      document.getElementById('appTitle').textContent = langMode === 'both' ? 'UniCat • خريطة الجامعة' : pack.appTitle;
+      document.getElementById('badgeText').textContent = pack.badgeText;
+      document.getElementById('appSubtitle').textContent = langMode === 'both' ? 'خريطة الحرم الجامعي • Campus Map' : pack.appSubtitle;
+      document.getElementById('qrBtn').textContent = pack.qrBtn;
+      document.getElementById('fromLabel').textContent = langMode === 'both' ? 'من فين؟ / From' : pack.fromLabel;
+      document.getElementById('toLabel').textContent = langMode === 'both' ? 'رايح فين؟ / To' : pack.toLabel;
+      document.getElementById('searchLabel').textContent = langMode === 'both' ? 'بحث سريع / Quick Search' : pack.searchLabel;
+      document.getElementById('searchInput').placeholder = langMode === 'both' ? '07، العيادة، IoT / Clinic' : pack.searchPlaceholder;
+      document.getElementById('goBtn').textContent = pack.goBtn;
+      document.getElementById('dirTitle').textContent = langMode === 'both' ? 'خطوات الطريق / Directions' : pack.dirTitle;
+      document.getElementById('replayBtn').textContent = pack.replayBtn;
+      document.getElementById('emptyDirText').textContent = langMode === 'both'
+        ? 'اختار البداية والوجهة / Pick start & destination'
+        : pack.emptyDirText;
+      document.getElementById('legendReception').textContent = langMode === 'both' ? 'الاستقبال / Reception' : pack.legendReception;
+      document.getElementById('legendRoute').textContent = langMode === 'both' ? 'مسار UniCat / Route' : pack.legendRoute;
+      document.getElementById('mapHint').textContent = langMode === 'both' ? 'اضغط على قاعة / Click a room' : pack.mapHint;
+      document.getElementById('qrTitle').textContent = langMode === 'both' ? 'امسح الكود / Scan QR' : pack.qrTitle;
+      document.getElementById('closeQrBtn').textContent = pack.closeQrBtn;
+
+      // Map labels
+      const mapTexts = [
+        ['mapHallLabel', langMode === 'both' ? 'RECEPTION HALL' : pack.mapHallLabel],
+        ['mapEntranceLabel', langMode === 'both' ? 'MAIN ENTRANCE' : pack.mapEntranceLabel],
+        ['mapDeskLabel', langMode === 'both' ? 'RECEPTION' : pack.mapDeskLabel],
+        ['mapRelishTitle', langMode === 'both' ? 'RELISH' : pack.mapRelishTitle],
+        ['mapRelishSub', langMode === 'both' ? '(Cafeteria)' : pack.mapRelishSub],
+        ['mapIotTitle', langMode === 'both' ? 'ROOM 52' : pack.mapIotTitle],
+        ['mapIotSub', langMode === 'both' ? 'IoT Lab' : pack.mapIotSub],
+        ['mapAudLabel', langMode === 'both' ? 'AUDITORIUM' : pack.mapAudLabel],
+        ['mapR07Label', langMode === 'both' ? 'ROOM 07' : pack.mapR07Label],
+        ['mapR06Label', langMode === 'both' ? 'ROOM 06' : pack.mapR06Label],
+        ['mapR05Label', langMode === 'both' ? 'ROOM 05' : pack.mapR05Label],
+        ['mapGrabTop', langMode === 'both' ? 'GRAB' : pack.mapGrabTop],
+        ['mapGrabBot', langMode === 'both' ? 'DOOR' : pack.mapGrabBot],
+        ['mapElecTop', langMode === 'both' ? 'ELECTRICAL' : pack.mapElecTop],
+        ['mapElecBot', langMode === 'both' ? 'LAB' : pack.mapElecBot],
+        ['mapLostTop', langMode === 'both' ? 'LOST &' : pack.mapLostTop],
+        ['mapLostBot', langMode === 'both' ? 'FOUND' : pack.mapLostBot],
+        ['mapClinicLabel', langMode === 'both' ? 'CLINIC ✚' : pack.mapClinicLabel],
+        ['mapHereLabel', langMode === 'both' ? 'YOU ARE HERE' : pack.mapHereLabel]
+      ];
+      for (const [id, text] of mapTexts) {
+        const el = document.getElementById(id);
+        if (el) el.textContent = text;
+      }
+
+      // Chips
+      document.querySelectorAll('.chip').forEach(btn => {
+        const room = btn.dataset.room;
+        btn.textContent = langMode === 'both'
+          ? `${i18n.ar.places[room]} / ${i18n.en.places[room]}`
+          : pack.places[room];
+      });
+
+      populateSelects();
+      if (lastDest) renderDirections(currentFrom, lastDest);
+    }
 
     function bfs(start, goal) {
       if (start === goal) return [start];
@@ -363,36 +600,34 @@
       }, 650);
     }
 
+    function buildSingleLangHtml(pack, fromId, roomId, dir, classes) {
+      if (fromId === roomId) {
+        return `<div dir="${dir}" class="${classes}">🐱 ${pack.samePlace(pack.places[roomId])}</div>`;
+      }
+      const prefix = fromId === 'room_52_iot'
+        ? pack.fromIotPrefix
+        : pack.fromPrefix(pack.places[fromId]);
+      return `<div dir="${dir}" class="${classes}">🐱 ${prefix}${pack.steps[roomId]}</div>`;
+    }
+
     function renderDirections(fromId, roomId) {
       const container = document.getElementById('directionsList');
-      if (fromId === roomId) {
-        const sameAr = `<div dir="rtl" class="bg-teal-50 border border-teal-100 rounded-xl p-3 text-teal-950 font-medium">🐱 إنت أصلاً في ${originLabels[roomId].ar}!</div>`;
-        const sameEn = `<div dir="ltr" class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-slate-800">🚶 You are already at ${originLabels[roomId].en}!</div>`;
-        container.innerHTML = currentLang === 'ar' ? sameAr : currentLang === 'en' ? sameEn : sameAr + sameEn;
-        return;
-      }
+      const arHtml = buildSingleLangHtml(
+        i18n.ar, fromId, roomId, 'rtl',
+        'bg-teal-50/90 border border-teal-100 rounded-2xl p-3.5 text-teal-950 font-semibold leading-relaxed'
+      );
+      const enHtml = buildSingleLangHtml(
+        i18n.en, fromId, roomId, 'ltr',
+        'bg-slate-50 border border-slate-200 rounded-2xl p-3.5 text-slate-800 leading-relaxed'
+      );
 
-      const info = roomsInfo[roomId];
-      const fromAr = originLabels[fromId]?.ar || fromId;
-      const fromEn = originLabels[fromId]?.en || fromId;
-
-      const prefixAr = fromId === 'room_52_iot'
-        ? 'اطلع من باب Room 52 (IoT) للممر الجانبي، عدّي على الاستقبال، وبعدين '
-        : `ابدأ من ${fromAr}، وبعدين `;
-      const prefixEn = fromId === 'room_52_iot'
-        ? 'Exit Room 52 (IoT) to the side corridor, pass the reception hall, then '
-        : `Start from ${fromEn}, then `;
-
-      const arBlock = `<div dir="rtl" class="bg-teal-50 border border-teal-100 rounded-xl p-3 text-teal-950 font-medium leading-relaxed">🐱 ${prefixAr}${info.ar}</div>`;
-      const enBlock = `<div dir="ltr" class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-slate-800 leading-relaxed">🚶 ${prefixEn}${info.en}</div>`;
-
-      if (currentLang === 'ar') container.innerHTML = arBlock;
-      else if (currentLang === 'en') container.innerHTML = enBlock;
-      else container.innerHTML = arBlock + enBlock;
+      if (langMode === 'ar') container.innerHTML = arHtml;
+      else if (langMode === 'en') container.innerHTML = enHtml;
+      else container.innerHTML = arHtml + enHtml;
     }
 
     function navigateTo(roomId, fromId = currentFrom) {
-      if (!roomsInfo[roomId] || !nodes[fromId]) return;
+      if (!i18n.ar.steps[roomId] || !nodes[fromId]) return;
       currentFrom = fromId;
       lastDest = roomId;
 
@@ -400,8 +635,8 @@
       document.getElementById('toSelect').value = roomId;
 
       document.querySelectorAll('.room-zone rect').forEach(r => r.classList.remove('room-selected'));
-      const activeGroup = document.querySelector(`.room-zone[data-id="${roomId}"] rect`);
-      if (activeGroup) activeGroup.classList.add('room-selected');
+      const activeRect = document.querySelector(`.room-zone[data-id="${roomId}"] rect`);
+      if (activeRect) activeRect.classList.add('room-selected');
 
       const path = bfs(fromId, roomId);
       const pts = path.map(id => `${nodes[id].x},${nodes[id].y}`).join(' ');
@@ -420,11 +655,11 @@
       if (q.includes('05') || q === '5') return 'room_05';
       if (q.includes('clinic') || q.includes('عياد')) return 'clinic';
       if (q.includes('iot') || q.includes('52')) return 'room_52_iot';
-      if (q.includes('relish') || q.includes('cafe') || q.includes('كاف')) return 'relish_cafeteria';
+      if (q.includes('relish') || q.includes('cafe') || q.includes('كاف') || q.includes('ريليش')) return 'relish_cafeteria';
       if (q.includes('aud') || q.includes('مدرج')) return 'auditorium';
       if (q.includes('elec') || q.includes('كهرب')) return 'large_electrical_lab';
       if (q.includes('lost') || q.includes('found') || q.includes('مفقود')) return 'lost_and_found';
-      if (q.includes('grab') || q.includes('door')) return 'grab_door';
+      if (q.includes('grab') || q.includes('door') || q.includes('جراب')) return 'grab_door';
       return null;
     }
 
@@ -463,9 +698,8 @@
     });
 
     document.getElementById('langToggle').addEventListener('click', () => {
-      currentLang = currentLang === 'both' ? 'ar' : currentLang === 'ar' ? 'en' : 'both';
-      document.getElementById('langToggle').textContent = currentLang === 'both' ? 'مصري / EN' : currentLang === 'ar' ? 'مصري' : 'EN';
-      if (lastDest) renderDirections(currentFrom, lastDest);
+      langMode = langMode === 'ar' ? 'en' : langMode === 'en' ? 'both' : 'ar';
+      applyLanguage();
     });
 
     const qrModal = document.getElementById('qrModal');
@@ -490,10 +724,9 @@
       const fromParam = params.get('from') || 'start';
       const toParam = params.get('to') || 'room_07';
       if (nodes[fromParam]) currentFrom = fromParam;
-      if (roomsInfo[toParam]) {
+      applyLanguage();
+      if (i18n.ar.steps[toParam]) {
         navigateTo(toParam, currentFrom);
-      } else {
-        document.getElementById('fromSelect').value = currentFrom;
       }
     });
   </script>
