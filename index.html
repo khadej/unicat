@@ -388,7 +388,6 @@
         samePlace: (p) => [`إنت أصلاً في ${p}`],
         fromIotPrefix: 'اطلع من باب قاعة 52 للممر الجانبي وعدّي على الاستقبال، وبعدين ',
         fromPrefix: (p) => `من ${p}، `,
-        greeting: 'أهلاً بيك! أنا UniCat، عايز تروح فين؟',
         listening: '🎤 سامعاك... قول رايح فين',
         heardPrefix: 'سمعتك بتقول: ',
         notUnderstood: 'مش واضحة، جرب تقول وديني 07 أو العيادة أو IoT.'
@@ -430,7 +429,7 @@
         samePlace: (p) => [`You are already at ${p}`],
         fromIotPrefix: 'Exit Room 52 to the side corridor and pass reception, then ',
         fromPrefix: (p) => `From ${p}, `,
-        greeting: 'Hello! I am UniCat. Where do you want to go?',
+        greeting: 'Hello! I am UniCat. Where would you like to go?',
         listening: '🎤 Listening... say your destination',
         heardPrefix: 'Heard: ',
         notUnderstood: 'Did not catch that. Try 07, clinic, or IoT.'
@@ -446,6 +445,7 @@
     let lastDest = null;
     let walkTimer = null;
     let lastSpokenLines = [];
+    let voiceEnabled = true;
 
     function getUiPack() { return langMode === 'en' ? i18n.en : i18n.ar; }
 
@@ -518,24 +518,45 @@
       if (lastDest) renderDirections(currentFrom, lastDest);
     }
 
-    function pickArabicVoice() {
-      if (!('speechSynthesis' in window)) return null;
-      const voices = window.speechSynthesis.getVoices() || [];
-      return voices.find(v => /ar[-_]EG/i.test(v.lang)) || voices.find(v => /^ar/i.test(v.lang)) || null;
+    function normalizeEnglishSpeech(line) {
+      return String(line)
+        .replace(/[✚🐱🎤🔊🔄]/g, ' ')
+        .replace(/\bIoT\b/gi, 'I O T')
+        .replace(/\bRoom\s*0?7\b/gi, 'Room seven')
+        .replace(/\bRoom\s*0?6\b/gi, 'Room six')
+        .replace(/\bRoom\s*0?5\b/gi, 'Room five')
+        .replace(/\b52\b/g, 'fifty two')
+        .replace(/\s+/g, ' ')
+        .trim();
     }
 
-    function speakLines(lines, lang = 'ar-EG') {
-      if (!('speechSynthesis' in window) || !lines.length) return;
-      window.speechSynthesis.cancel();
-      const arVoice = lang.startsWith('ar') ? pickArabicVoice() : null;
-      lines.forEach((line, idx) => {
-        const utter = new SpeechSynthesisUtterance(line);
-        utter.lang = lang;
-        utter.rate = 0.96;
-        if (arVoice) utter.voice = arVoice;
-        if (idx === 0) utter.pitch = 1.08;
-        window.speechSynthesis.speak(utter);
-      });
+    function pickEnglishVoice() {
+      if (!('speechSynthesis' in window)) return null;
+      const voices = window.speechSynthesis.getVoices() || [];
+      return (
+        voices.find(v => /en[-_](US|GB)/i.test(v.lang) && /natural|samantha|aria|jenny|google/i.test(v.name)) ||
+        voices.find(v => /en[-_]US/i.test(v.lang)) ||
+        voices.find(v => /^en/i.test(v.lang)) ||
+        null
+      );
+    }
+
+    function stopAllSpeech() {
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    }
+
+    function speakEnglishLines(lines) {
+      stopAllSpeech();
+      if (!voiceEnabled || !('speechSynthesis' in window) || !lines || !lines.length) return;
+      const cleanLines = lines.map(normalizeEnglishSpeech).filter(Boolean);
+      if (!cleanLines.length) return;
+      const voice = pickEnglishVoice();
+      const utter = new SpeechSynthesisUtterance(cleanLines.join(', then '));
+      utter.lang = voice ? voice.lang : 'en-US';
+      if (voice) utter.voice = voice;
+      utter.rate = 0.96;
+      utter.pitch = 1.02;
+      window.speechSynthesis.speak(utter);
     }
 
     function bfs(start, goal) {
@@ -599,10 +620,9 @@
       else if (langMode === 'en') container.innerHTML = enHtml;
       else container.innerHTML = arHtml + enHtml;
 
-      lastSpokenLines = langMode === 'en' ? enLines : arLines;
+      lastSpokenLines = buildSteps(i18n.en, fromId, roomId);
     }
 
-    // Map-Only QR URL (?view=map&from=...&to=...)
     function getMapOnlyUrl(fromId, destId) {
       const base = `${window.location.origin}${window.location.pathname}`;
       return `${base}?view=map&from=${encodeURIComponent(fromId)}&to=${encodeURIComponent(destId)}`;
@@ -639,17 +659,15 @@
       document.getElementById('speakBtn').classList.remove('hidden');
       animateCat(path);
 
-      if (autoSpeak) speakLines(lastSpokenLines, langMode === 'en' ? 'en-US' : 'ar-EG');
+      if (autoSpeak) speakEnglishLines(lastSpokenLines);
       if (autoQr) openQrFor(currentFrom, lastDest);
     }
 
-    // Smarter Egyptian & English intent matcher
     function matchRoom(text) {
       let q = text.trim().toLowerCase()
         .replace(/[٠-٩]/g, d => '0123456789'['٠١٢٣٤٥٦٧٨٩'.indexOf(d)])
         .replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
 
-      // Strip common filler words
       q = q.replace(/\b(وديني|وصلني|عايز|عاوز|اروح|روح|فين|مكان|قاعه|روم|غرفه|معمل|مختبر|take me to|go to|where is)\b/g, ' ');
 
       if (/\b(07|7|سبعه|سابع|سفنتي)\b/.test(q)) return 'room_07';
@@ -671,7 +689,7 @@
       const halo = document.getElementById('pulseHalo');
       halo.classList.remove('hidden');
       statusEl.textContent = pack.listening;
-      speakLines([pack.greeting], langMode === 'en' ? 'en-US' : 'ar-EG');
+      speakEnglishLines([i18n.en.greeting]);
 
       const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SpeechRecognition) {
@@ -701,7 +719,7 @@
           navigateTo(matched, currentFrom, { autoSpeak: true, autoQr: true });
         } else {
           statusEl.textContent = pack.notUnderstood;
-          speakLines([pack.notUnderstood], langMode === 'en' ? 'en-US' : 'ar-EG');
+          speakEnglishLines([i18n.en.notUnderstood]);
         }
       };
 
@@ -714,7 +732,7 @@
     document.getElementById('voiceBtn').addEventListener('click', startVoiceInteraction);
     document.getElementById('headerCatTouch').addEventListener('click', startVoiceInteraction);
     document.getElementById('unicat-avatar').addEventListener('click', startVoiceInteraction);
-    document.getElementById('speakBtn').addEventListener('click', () => speakLines(lastSpokenLines, langMode === 'en' ? 'en-US' : 'ar-EG'));
+    document.getElementById('speakBtn').addEventListener('click', () => speakEnglishLines(lastSpokenLines));
 
     document.getElementById('fromSelect').addEventListener('change', (e) => {
       currentFrom = e.target.value;
