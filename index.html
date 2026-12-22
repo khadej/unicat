@@ -48,6 +48,7 @@
       to { stroke-dashoffset: -40; }
     }
     #unicat-avatar {
+      cursor: pointer;
       transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
       filter: drop-shadow(0 6px 10px rgba(15, 23, 42, 0.25));
     }
@@ -58,6 +59,13 @@
       from { transform: translateY(0px); }
       to { transform: translateY(-4px); }
     }
+    .listening-ring {
+      animation: pulseRing 1.1s ease-out infinite;
+    }
+    @keyframes pulseRing {
+      0% { transform: scale(1); opacity: 0.9; }
+      100% { transform: scale(1.7); opacity: 0; }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -66,21 +74,25 @@
   <header class="sticky top-0 z-20 bg-white/85 backdrop-blur-md border-b border-slate-200/80">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
-        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-teal-600 to-emerald-500 text-white flex items-center justify-center text-xl shadow-md shadow-teal-600/20">
-          🐱
-        </div>
+        <button id="headerCatTouch" title="Touch UniCat" class="relative w-11 h-11 rounded-2xl bg-gradient-to-br from-teal-600 to-emerald-500 text-white flex items-center justify-center text-xl shadow-md shadow-teal-600/20">
+          <span id="pulseHalo" class="hidden absolute inset-0 rounded-2xl bg-teal-400 listening-ring"></span>
+          <span class="relative">🐱</span>
+        </button>
         <div>
           <div class="flex items-center gap-2">
             <h1 id="appTitle" class="font-extrabold text-slate-900 text-base sm:text-lg tracking-tight">خريطة UniCat التفاعلية</h1>
             <span id="badgeText" class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full bg-teal-50 text-teal-700 border border-teal-200">
-              مودرن v2
+              تفاعلي + صوت
             </span>
           </div>
-          <p id="appSubtitle" class="text-xs text-slate-500">دليل الحرم الجامعي خطوة بخطوة</p>
+          <p id="appSubtitle" class="text-xs text-slate-500">دوس على القطة أو المايك وقول رايح فين</p>
         </div>
       </div>
 
       <div class="flex items-center gap-2">
+        <button id="voiceBtn" class="px-3.5 py-2 rounded-xl bg-teal-600 text-white text-xs font-bold hover:bg-teal-700 transition shadow-sm">
+          🎤 اسمعني
+        </button>
         <button id="langToggle" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50 transition">
           مصري
         </button>
@@ -97,6 +109,10 @@
     <!-- Left Sidebar -->
     <section class="lg:col-span-4 space-y-5">
       <div class="glass-card rounded-3xl p-5">
+        <div id="voiceStatus" class="mb-3 px-3 py-2 rounded-xl bg-teal-50 border border-teal-100 text-xs font-semibold text-teal-900">
+          🐱 جاهزة! دوس على القطة أو «اسمعني» وقول مثلاً: 07 أو العيادة.
+        </div>
+
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3.5">
           <div>
             <label for="fromSelect" id="fromLabel" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">
@@ -137,7 +153,10 @@
       <div class="glass-card rounded-3xl p-5">
         <div class="flex items-center justify-between mb-3">
           <h2 id="dirTitle" class="font-bold text-slate-900 text-sm">خطوات الطريق مع UniCat</h2>
-          <button id="replayBtn" class="text-xs font-bold text-teal-700 hover:text-teal-800 hidden">إعادة المشي 🔄</button>
+          <div class="flex items-center gap-2">
+            <button id="speakBtn" class="text-xs font-bold text-slate-700 hover:text-teal-700 hidden">🔊 اسمع</button>
+            <button id="replayBtn" class="text-xs font-bold text-teal-700 hover:text-teal-800 hidden">إعادة المشي 🔄</button>
+          </div>
         </div>
         <div id="directionsList" class="space-y-2.5 text-sm text-slate-700">
           <p id="emptyDirText" class="text-slate-500 text-xs">اختار نقطة البداية والوجهة، و UniCat هتمشي معاك خطوة بخطوة.</p>
@@ -154,7 +173,7 @@
           <span class="inline-block w-2.5 h-2.5 rounded-full bg-teal-600 ms-2"></span>
           <span id="legendRoute">مسار UniCat</span>
         </div>
-        <span id="mapHint" class="text-xs text-slate-400 font-medium">اضغط على أي قاعة للتوجيه</span>
+        <span id="mapHint" class="text-xs text-slate-400 font-medium">دوس على القطة للكلام أو على أي قاعة</span>
       </div>
 
       <div class="relative w-full aspect-[16/9] bg-slate-50 rounded-2xl border border-slate-200/90 overflow-hidden">
@@ -249,7 +268,7 @@
           <!-- Route Line -->
           <polyline id="routeLine" points="" fill="none" stroke="#2d8a75" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" class="path-line" />
 
-          <!-- Animated UniCat Avatar -->
+          <!-- Animated UniCat Avatar (Touch to Wake & Listen) -->
           <g id="unicat-avatar" transform="translate(402, 785)">
             <g class="cat-bob">
               <circle cx="0" cy="0" r="24" fill="#2d8a75" stroke="#ffffff" stroke-width="3.5"/>
@@ -318,8 +337,10 @@
         langAttr: 'ar',
         toggleLabel: 'مصري',
         appTitle: 'خريطة UniCat التفاعلية',
-        badgeText: 'مودرن v2',
-        appSubtitle: 'دليل الحرم الجامعي خطوة بخطوة',
+        badgeText: 'تفاعلي + صوت',
+        appSubtitle: 'دوس على القطة أو المايك وقول رايح فين',
+        voiceBtn: '🎤 اسمعني',
+        speakBtn: '🔊 اسمع',
         qrBtn: 'QR Code',
         fromLabel: 'من فين؟',
         toLabel: 'رايح فين؟',
@@ -331,7 +352,7 @@
         emptyDirText: 'اختار نقطة البداية والوجهة، و UniCat هتمشي معاك خطوة بخطوة.',
         legendReception: 'الاستقبال',
         legendRoute: 'مسار UniCat',
-        mapHint: 'اضغط على أي قاعة للتوجيه',
+        mapHint: 'دوس على القطة للكلام أو على أي قاعة',
         qrTitle: 'امسح الكود لفتح الخريطة',
         closeQrBtn: 'إغلاق',
         mapHallLabel: 'صالة الاستقبال الرئيسية',
@@ -380,15 +401,21 @@
         },
         samePlace: (p) => `إنت أصلاً في ${p}!`,
         fromIotPrefix: 'اطلع من باب قاعة 52 (IoT) للممر الجانبي، عدّي على الاستقبال، وبعدين ',
-        fromPrefix: (p) => `ابدأ من ${p}، وبعدين `
+        fromPrefix: (p) => `ابدأ من ${p}، وبعدين `,
+        greeting: 'أهلاً بيك! أنا UniCat، عايز تروح فين؟',
+        listening: '🎤 سامعاك... قول اسم القاعة أو رقمها',
+        heardPrefix: 'سمعتك بتقول: ',
+        notUnderstood: 'مش واضحة، جرب تقول 07 أو العيادة أو IoT.'
       },
       en: {
         dir: 'ltr',
         langAttr: 'en',
         toggleLabel: 'English',
         appTitle: 'UniCat Navigator',
-        badgeText: 'Modern v2',
-        appSubtitle: 'Interactive Campus Floor Plan',
+        badgeText: 'Interactive + Voice',
+        appSubtitle: 'Tap the cat or mic and say your destination',
+        voiceBtn: '🎤 Listen',
+        speakBtn: '🔊 Speak',
         qrBtn: 'QR Code',
         fromLabel: 'From',
         toLabel: 'To',
@@ -400,7 +427,7 @@
         emptyDirText: 'Pick a start point and destination, and UniCat will guide you step by step.',
         legendReception: 'Reception',
         legendRoute: 'UniCat Route',
-        mapHint: 'Click any room to navigate',
+        mapHint: 'Tap the cat to talk or any room',
         qrTitle: 'Scan to open on phone',
         closeQrBtn: 'Close',
         mapHallLabel: 'GRAND RECEPTION HALL',
@@ -449,57 +476,39 @@
         },
         samePlace: (p) => `You are already at ${p}!`,
         fromIotPrefix: 'Exit Room 52 (IoT) to the side corridor, pass the reception hall, then ',
-        fromPrefix: (p) => `Start from ${p}, then `
+        fromPrefix: (p) => `Start from ${p}, then `,
+        greeting: 'Hello! I am UniCat. Where would you like to go?',
+        listening: '🎤 Listening... say a room name or number',
+        heardPrefix: 'Heard: ',
+        notUnderstood: 'Could not catch that. Try 07, Clinic, or IoT.'
       },
-      both: {
-        dir: 'rtl',
-        langAttr: 'ar',
-        toggleLabel: 'مصري + EN'
-      }
+      both: { dir: 'rtl', langAttr: 'ar', toggleLabel: 'مصري + EN' }
     };
 
-    const fromKeys = [
-      'start', 'room_52_iot', 'relish_cafeteria', 'auditorium',
-      'room_07', 'room_06', 'room_05', 'clinic',
-      'large_electrical_lab', 'lost_and_found', 'grab_door'
-    ];
-    const toKeys = [
-      'room_07', 'room_06', 'room_05', 'clinic',
-      'room_52_iot', 'relish_cafeteria', 'auditorium',
-      'large_electrical_lab', 'lost_and_found', 'grab_door'
-    ];
+    const fromKeys = ['start','room_52_iot','relish_cafeteria','auditorium','room_07','room_06','room_05','clinic','large_electrical_lab','lost_and_found','grab_door'];
+    const toKeys = ['room_07','room_06','room_05','clinic','room_52_iot','relish_cafeteria','auditorium','large_electrical_lab','lost_and_found','grab_door'];
 
-    let langMode = 'ar'; // 'ar' -> 'en' -> 'both'
+    let langMode = 'ar';
     let currentFrom = 'start';
     let lastDest = null;
     let walkTimer = null;
+    let lastSpokenText = '';
 
-    function getUiPack() {
-      return langMode === 'en' ? i18n.en : i18n.ar;
-    }
+    function getUiPack() { return langMode === 'en' ? i18n.en : i18n.ar; }
 
     function populateSelects() {
       const fromSel = document.getElementById('fromSelect');
       const toSel = document.getElementById('toSelect');
-      const prevFrom = currentFrom;
-      const prevTo = lastDest || 'room_07';
-
-      const formatLabel = (key) => {
-        if (langMode === 'both') return `${i18n.ar.places[key]} / ${i18n.en.places[key]}`;
-        return getUiPack().places[key];
-      };
-
+      const formatLabel = (key) => langMode === 'both' ? `${i18n.ar.places[key]} / ${i18n.en.places[key]}` : getUiPack().places[key];
       fromSel.innerHTML = fromKeys.map(k => `<option value="${k}">${formatLabel(k)}</option>`).join('');
       toSel.innerHTML = toKeys.map(k => `<option value="${k}">${formatLabel(k)}</option>`).join('');
-
-      fromSel.value = prevFrom;
-      toSel.value = prevTo;
+      fromSel.value = currentFrom;
+      toSel.value = lastDest || 'room_07';
     }
 
     function applyLanguage() {
       const pack = getUiPack();
       const modeMeta = i18n[langMode];
-
       document.documentElement.lang = modeMeta.langAttr;
       document.documentElement.dir = modeMeta.dir;
       document.body.style.fontFamily = langMode === 'en' ? "'Inter', 'Cairo', sans-serif" : "'Cairo', 'Inter', sans-serif";
@@ -507,7 +516,9 @@
       document.getElementById('langToggle').textContent = modeMeta.toggleLabel;
       document.getElementById('appTitle').textContent = langMode === 'both' ? 'UniCat • خريطة الجامعة' : pack.appTitle;
       document.getElementById('badgeText').textContent = pack.badgeText;
-      document.getElementById('appSubtitle').textContent = langMode === 'both' ? 'خريطة الحرم الجامعي • Campus Map' : pack.appSubtitle;
+      document.getElementById('appSubtitle').textContent = langMode === 'both' ? 'دوس على القطة أو المايك • Tap to talk' : pack.appSubtitle;
+      document.getElementById('voiceBtn').textContent = pack.voiceBtn;
+      document.getElementById('speakBtn').textContent = pack.speakBtn;
       document.getElementById('qrBtn').textContent = pack.qrBtn;
       document.getElementById('fromLabel').textContent = langMode === 'both' ? 'من فين؟ / From' : pack.fromLabel;
       document.getElementById('toLabel').textContent = langMode === 'both' ? 'رايح فين؟ / To' : pack.toLabel;
@@ -516,16 +527,13 @@
       document.getElementById('goBtn').textContent = pack.goBtn;
       document.getElementById('dirTitle').textContent = langMode === 'both' ? 'خطوات الطريق / Directions' : pack.dirTitle;
       document.getElementById('replayBtn').textContent = pack.replayBtn;
-      document.getElementById('emptyDirText').textContent = langMode === 'both'
-        ? 'اختار البداية والوجهة / Pick start & destination'
-        : pack.emptyDirText;
+      document.getElementById('emptyDirText').textContent = langMode === 'both' ? 'اختار البداية والوجهة / Pick start & destination' : pack.emptyDirText;
       document.getElementById('legendReception').textContent = langMode === 'both' ? 'الاستقبال / Reception' : pack.legendReception;
       document.getElementById('legendRoute').textContent = langMode === 'both' ? 'مسار UniCat / Route' : pack.legendRoute;
-      document.getElementById('mapHint').textContent = langMode === 'both' ? 'اضغط على قاعة / Click a room' : pack.mapHint;
+      document.getElementById('mapHint').textContent = langMode === 'both' ? 'دوس على القطة / Tap cat' : pack.mapHint;
       document.getElementById('qrTitle').textContent = langMode === 'both' ? 'امسح الكود / Scan QR' : pack.qrTitle;
       document.getElementById('closeQrBtn').textContent = pack.closeQrBtn;
 
-      // Map labels
       const mapTexts = [
         ['mapHallLabel', langMode === 'both' ? 'RECEPTION HALL' : pack.mapHallLabel],
         ['mapEntranceLabel', langMode === 'both' ? 'MAIN ENTRANCE' : pack.mapEntranceLabel],
@@ -552,16 +560,22 @@
         if (el) el.textContent = text;
       }
 
-      // Chips
       document.querySelectorAll('.chip').forEach(btn => {
         const room = btn.dataset.room;
-        btn.textContent = langMode === 'both'
-          ? `${i18n.ar.places[room]} / ${i18n.en.places[room]}`
-          : pack.places[room];
+        btn.textContent = langMode === 'both' ? `${i18n.ar.places[room]} / ${i18n.en.places[room]}` : pack.places[room];
       });
 
       populateSelects();
       if (lastDest) renderDirections(currentFrom, lastDest);
+    }
+
+    function speakText(text, lang = 'ar-EG') {
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = lang;
+      utter.rate = 1.0;
+      window.speechSynthesis.speak(utter);
     }
 
     function bfs(start, goal) {
@@ -591,42 +605,44 @@
       if (path.length === 1) return;
       walkTimer = setInterval(() => {
         i++;
-        if (i >= path.length) {
-          clearInterval(walkTimer);
-          return;
-        }
+        if (i >= path.length) { clearInterval(walkTimer); return; }
         const p = nodes[path[i]];
         cat.setAttribute('transform', `translate(${p.x}, ${p.y})`);
       }, 650);
     }
 
     function buildSingleLangHtml(pack, fromId, roomId, dir, classes) {
-      if (fromId === roomId) {
-        return `<div dir="${dir}" class="${classes}">🐱 ${pack.samePlace(pack.places[roomId])}</div>`;
-      }
-      const prefix = fromId === 'room_52_iot'
-        ? pack.fromIotPrefix
-        : pack.fromPrefix(pack.places[fromId]);
+      if (fromId === roomId) return `<div dir="${dir}" class="${classes}">🐱 ${pack.samePlace(pack.places[roomId])}</div>`;
+      const prefix = fromId === 'room_52_iot' ? pack.fromIotPrefix : pack.fromPrefix(pack.places[fromId]);
       return `<div dir="${dir}" class="${classes}">🐱 ${prefix}${pack.steps[roomId]}</div>`;
     }
 
     function renderDirections(fromId, roomId) {
       const container = document.getElementById('directionsList');
-      const arHtml = buildSingleLangHtml(
-        i18n.ar, fromId, roomId, 'rtl',
-        'bg-teal-50/90 border border-teal-100 rounded-2xl p-3.5 text-teal-950 font-semibold leading-relaxed'
-      );
-      const enHtml = buildSingleLangHtml(
-        i18n.en, fromId, roomId, 'ltr',
-        'bg-slate-50 border border-slate-200 rounded-2xl p-3.5 text-slate-800 leading-relaxed'
-      );
-
+      const arHtml = buildSingleLangHtml(i18n.ar, fromId, roomId, 'rtl', 'bg-teal-50/90 border border-teal-100 rounded-2xl p-3.5 text-teal-950 font-semibold leading-relaxed');
+      const enHtml = buildSingleLangHtml(i18n.en, fromId, roomId, 'ltr', 'bg-slate-50 border border-slate-200 rounded-2xl p-3.5 text-slate-800 leading-relaxed');
       if (langMode === 'ar') container.innerHTML = arHtml;
       else if (langMode === 'en') container.innerHTML = enHtml;
       else container.innerHTML = arHtml + enHtml;
+
+      const pack = getUiPack();
+      lastSpokenText = fromId === roomId
+        ? pack.samePlace(pack.places[roomId])
+        : (fromId === 'room_52_iot' ? pack.fromIotPrefix : pack.fromPrefix(pack.places[fromId])) + pack.steps[roomId];
     }
 
-    function navigateTo(roomId, fromId = currentFrom) {
+    function openQrFor(fromId, destId) {
+      const url = `${window.location.origin}${window.location.pathname}?from=${fromId}&to=${destId}`;
+      document.getElementById('qrUrlText').textContent = url;
+      const box = document.getElementById('qrcodeBox');
+      box.innerHTML = '';
+      new QRCode(box, { text: url, width: 180, height: 180 });
+      const qrModal = document.getElementById('qrModal');
+      qrModal.classList.remove('hidden');
+      qrModal.classList.add('flex');
+    }
+
+    function navigateTo(roomId, fromId = currentFrom, { autoSpeak = false, autoQr = false } = {}) {
       if (!i18n.ar.steps[roomId] || !nodes[fromId]) return;
       currentFrom = fromId;
       lastDest = roomId;
@@ -644,15 +660,19 @@
 
       renderDirections(fromId, roomId);
       document.getElementById('replayBtn').classList.remove('hidden');
+      document.getElementById('speakBtn').classList.remove('hidden');
       animateCat(path);
+
+      if (autoSpeak) speakText(lastSpokenText, langMode === 'en' ? 'en-US' : 'ar-EG');
+      if (autoQr) openQrFor(currentFrom, lastDest);
     }
 
     function matchRoom(text) {
-      const q = text.trim().toLowerCase();
+      const q = text.trim().toLowerCase().replace(/[٠-٩]/g, d => '0123456789'['٠١٢٣٤٥٦٧٨٩'.indexOf(d)]);
       if (!q) return null;
-      if (q.includes('07') || q === '7') return 'room_07';
-      if (q.includes('06') || q === '6') return 'room_06';
-      if (q.includes('05') || q === '5') return 'room_05';
+      if (q.includes('07') || q.includes('سبعه') || q.includes('سبعة') || q === '7') return 'room_07';
+      if (q.includes('06') || q.includes('سته') || q.includes('ستة') || q === '6') return 'room_06';
+      if (q.includes('05') || q.includes('خمسه') || q.includes('خمسة') || q === '5') return 'room_05';
       if (q.includes('clinic') || q.includes('عياد')) return 'clinic';
       if (q.includes('iot') || q.includes('52')) return 'room_52_iot';
       if (q.includes('relish') || q.includes('cafe') || q.includes('كاف') || q.includes('ريليش')) return 'relish_cafeteria';
@@ -663,58 +683,84 @@
       return null;
     }
 
+    function startVoiceInteraction() {
+      const pack = getUiPack();
+      const statusEl = document.getElementById('voiceStatus');
+      const halo = document.getElementById('pulseHalo');
+      halo.classList.remove('hidden');
+      statusEl.textContent = pack.listening;
+      speakText(pack.greeting, langMode === 'en' ? 'en-US' : 'ar-EG');
+
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        halo.classList.add('hidden');
+        statusEl.textContent = 'المتصفح ده مش بيدعم المايك التلقائي، استخدم البحث أو الأزرار.';
+        return;
+      }
+
+      const rec = new SpeechRecognition();
+      rec.lang = langMode === 'en' ? 'en-US' : 'ar-EG';
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
+
+      rec.onresult = (event) => {
+        halo.classList.add('hidden');
+        const transcript = event.results[0][0].transcript;
+        statusEl.textContent = `${pack.heardPrefix}"${transcript}"`;
+        document.getElementById('searchInput').value = transcript;
+        const matched = matchRoom(transcript);
+        if (matched) {
+          navigateTo(matched, currentFrom, { autoSpeak: true, autoQr: true });
+        } else {
+          statusEl.textContent = pack.notUnderstood;
+          speakText(pack.notUnderstood, langMode === 'en' ? 'en-US' : 'ar-EG');
+        }
+      };
+
+      rec.onerror = () => {
+        halo.classList.add('hidden');
+        statusEl.textContent = pack.notUnderstood;
+      };
+      rec.onend = () => halo.classList.add('hidden');
+
+      setTimeout(() => {
+        try { rec.start(); } catch (_) {}
+      }, 900);
+    }
+
+    document.getElementById('voiceBtn').addEventListener('click', startVoiceInteraction);
+    document.getElementById('headerCatTouch').addEventListener('click', startVoiceInteraction);
+    document.getElementById('unicat-avatar').addEventListener('click', startVoiceInteraction);
+
+    document.getElementById('speakBtn').addEventListener('click', () => {
+      if (lastSpokenText) speakText(lastSpokenText, langMode === 'en' ? 'en-US' : 'ar-EG');
+    });
+
     document.getElementById('fromSelect').addEventListener('change', (e) => {
       currentFrom = e.target.value;
-      const dest = lastDest || document.getElementById('toSelect').value;
-      navigateTo(dest, currentFrom);
+      navigateTo(lastDest || document.getElementById('toSelect').value, currentFrom);
     });
-
-    document.getElementById('toSelect').addEventListener('change', (e) => {
-      navigateTo(e.target.value, currentFrom);
-    });
-
+    document.getElementById('toSelect').addEventListener('change', (e) => navigateTo(e.target.value, currentFrom));
     document.getElementById('goBtn').addEventListener('click', () => {
       const match = matchRoom(document.getElementById('searchInput').value);
-      if (match) navigateTo(match, currentFrom);
+      if (match) navigateTo(match, currentFrom, { autoSpeak: true, autoQr: true });
     });
-
     document.getElementById('searchInput').addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
         const match = matchRoom(e.target.value);
-        if (match) navigateTo(match, currentFrom);
+        if (match) navigateTo(match, currentFrom, { autoSpeak: true, autoQr: true });
       }
     });
-
-    document.querySelectorAll('.chip').forEach(btn => {
-      btn.addEventListener('click', () => navigateTo(btn.dataset.room, currentFrom));
-    });
-
-    document.querySelectorAll('.room-zone').forEach(zone => {
-      zone.addEventListener('click', () => navigateTo(zone.dataset.id, currentFrom));
-    });
-
-    document.getElementById('replayBtn').addEventListener('click', () => {
-      if (lastDest) animateCat(bfs(currentFrom, lastDest));
-    });
-
+    document.querySelectorAll('.chip').forEach(btn => btn.addEventListener('click', () => navigateTo(btn.dataset.room, currentFrom, { autoSpeak: true })));
+    document.querySelectorAll('.room-zone').forEach(zone => zone.addEventListener('click', () => navigateTo(zone.dataset.id, currentFrom, { autoSpeak: true })));
+    document.getElementById('replayBtn').addEventListener('click', () => { if (lastDest) animateCat(bfs(currentFrom, lastDest)); });
     document.getElementById('langToggle').addEventListener('click', () => {
       langMode = langMode === 'ar' ? 'en' : langMode === 'en' ? 'both' : 'ar';
       applyLanguage();
     });
-
-    const qrModal = document.getElementById('qrModal');
-    document.getElementById('qrBtn').addEventListener('click', () => {
-      const dest = lastDest || document.getElementById('toSelect').value;
-      const url = `${window.location.origin}${window.location.pathname}?from=${currentFrom}&to=${dest}`;
-      document.getElementById('qrUrlText').textContent = url;
-      const box = document.getElementById('qrcodeBox');
-      box.innerHTML = '';
-      new QRCode(box, { text: url, width: 180, height: 180 });
-      qrModal.classList.remove('hidden');
-      qrModal.classList.add('flex');
-    });
-
+    document.getElementById('qrBtn').addEventListener('click', () => openQrFor(currentFrom, lastDest || document.getElementById('toSelect').value));
     document.getElementById('closeQrBtn').addEventListener('click', () => {
+      const qrModal = document.getElementById('qrModal');
       qrModal.classList.add('hidden');
       qrModal.classList.remove('flex');
     });
@@ -725,9 +771,7 @@
       const toParam = params.get('to') || 'room_07';
       if (nodes[fromParam]) currentFrom = fromParam;
       applyLanguage();
-      if (i18n.ar.steps[toParam]) {
-        navigateTo(toParam, currentFrom);
-      }
+      if (i18n.ar.steps[toParam]) navigateTo(toParam, currentFrom);
     });
   </script>
 </body>
