@@ -42,12 +42,18 @@
       stroke-width: 5 !important;
       stroke-dasharray: 10 6;
     }
+    /* Modern solid glowing route line */
     .path-line {
-      stroke-dasharray: 14 9;
-      animation: dashMove 1.15s linear infinite;
+      stroke: #0f766e;
+      stroke-width: 7.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      filter: drop-shadow(0 0 7px rgba(15, 118, 110, 0.45));
+      animation: routePulse 1.8s ease-in-out infinite alternate;
     }
-    @keyframes dashMove {
-      to { stroke-dashoffset: -46; }
+    @keyframes routePulse {
+      from { opacity: 0.85; stroke-width: 7; }
+      to   { opacity: 1;    stroke-width: 8.5; }
     }
     #unicat-avatar {
       pointer-events: none;
@@ -349,7 +355,7 @@
           </g>
 
           <!-- Layer 5: Orthogonal Corridor Route Line -->
-          <polyline id="routeLine" points="" fill="none" stroke="#0f766e" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" class="path-line" marker-end="url(#routeArrow)" />
+          <polyline id="routeLine" points="" fill="none" class="path-line" marker-end="url(#routeArrow)" />
 
           <!-- Dynamic Origin Marker -->
           <g id="here-marker" transform="translate(580, 690)">
@@ -384,7 +390,6 @@
   </div>
 
   <script>
-    // Doorway & corridor nodes inside hallways so the cat never blocks room text
     const nodes = {
       start: { x: 580, y: 690 },
       hall_center: { x: 580, y: 486 },
