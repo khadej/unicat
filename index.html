@@ -13,7 +13,7 @@
     :root {
       --bg-main: #f3f7fa;
       --border-soft: #cbd5e1;
-      --accent-mint: #2d8a75;
+      --accent-mint: #0f766e;
     }
     body {
       font-family: 'Cairo', 'Inter', sans-serif;
@@ -21,7 +21,7 @@
       color: #0f172a;
     }
     .glass-card {
-      background: rgba(255, 255, 255, 0.95);
+      background: rgba(255, 255, 255, 0.96);
       backdrop-filter: blur(12px);
       border: 1px solid #dbe4ec;
       box-shadow: 0 12px 32px -14px rgba(15, 23, 42, 0.1);
@@ -31,11 +31,16 @@
       transition: filter 0.18s ease;
     }
     .room-zone:hover {
-      filter: brightness(0.96);
+      filter: brightness(0.965);
     }
     .room-selected .room-shape {
       stroke: #0f766e !important;
+      stroke-width: 5.5 !important;
+    }
+    .origin-selected .room-shape {
+      stroke: #dc2626 !important;
       stroke-width: 5 !important;
+      stroke-dasharray: 10 6;
     }
     .path-line {
       stroke-dasharray: 14 9;
@@ -48,6 +53,9 @@
       cursor: pointer;
       transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
       filter: drop-shadow(0 6px 12px rgba(15, 23, 42, 0.25));
+    }
+    #here-marker {
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .cat-bob {
       animation: catBob 0.45s ease-in-out infinite alternate;
@@ -63,7 +71,6 @@
       0% { transform: scale(1); opacity: 0.9; }
       100% { transform: scale(1.7); opacity: 0; }
     }
-    /* Map-only mode (opened from QR) */
     body.map-only #appHeader,
     body.map-only #controlsCard,
     body.map-only #mapHeaderBar {
@@ -171,217 +178,182 @@
       <div id="mapHeaderBar" class="flex items-center justify-between mb-2.5 px-1">
         <div class="flex items-center gap-2 text-xs font-semibold text-slate-600">
           <span class="inline-block w-2.5 h-2.5 rounded-full bg-rose-500"></span>
-          <span id="legendReception">الاستقبال</span>
+          <span id="legendOrigin">مكانك الحالي</span>
           <span class="inline-block w-2.5 h-2.5 rounded-full bg-teal-600 ms-2"></span>
           <span id="legendRoute">المسار</span>
         </div>
         <span id="mapHint" class="text-xs text-slate-400 font-medium">دوس على القطة أو أي قاعة</span>
       </div>
 
-      <div class="relative w-full aspect-[16/9] bg-gradient-to-b from-[#f7fbfe] to-[#edf4f8] rounded-2xl border border-slate-200/90 overflow-hidden">
+      <div class="relative w-full aspect-[16/9] bg-[#f4f8fb] rounded-2xl border border-slate-200/90 overflow-hidden">
         <svg id="campusMap" viewBox="0 0 1600 900" class="w-full h-full select-none">
-          <defs>
-            <pattern id="hallDots" width="24" height="24" patternUnits="userSpaceOnUse">
-              <circle cx="2" cy="2" r="1" fill="#dbe6ef" />
-            </pattern>
-          </defs>
-
-          <!-- Background -->
-          <rect x="0" y="0" width="1600" height="900" fill="url(#hallDots)" />
-
-          <!-- Outer Building Shell -->
-          <path d="M85 225 H525 V425 H1515 V765 H1115 V835 H425 V765 H85 Z"
+          <!-- Layer 0: Background & Outer Building -->
+          <rect x="0" y="0" width="1600" height="900" fill="#f4f8fb" />
+          <path d="M80 220 H530 V420 H1520 V765 H1110 V838 H420 V765 H80 Z"
                 fill="#e6eef4" stroke="#64748b" stroke-width="6" stroke-linejoin="round" />
 
-          <!-- Central Reception Hall -->
-          <rect x="97" y="425" width="975" height="328" fill="#f7fafc" stroke="#94a3b8" stroke-width="3" />
-          <text id="mapHallLabel" x="560" y="518" text-anchor="middle" font-size="22" font-weight="800" fill="#334155" letter-spacing="1.2">GRAND RECEPTION HALL</text>
+          <!-- Layer 1: Clean Corridors & Hall Floor (Under Rooms) -->
+          <rect x="96" y="424" width="1408" height="330" fill="#f8fbfd" />
+          <rect x="412" y="232" width="98" height="196" fill="#eef4f8" />
+          <rect x="790" y="232" width="104" height="225" fill="#eef4f8" />
 
-          <!-- Left Corridor (between Relish & Room 52) -->
-          <rect x="97" y="418" width="420" height="62" fill="#eef5f9" stroke="#cbd5e1" stroke-width="2" />
-          <text x="235" y="456" text-anchor="middle" font-size="18" font-weight="700" fill="#475569" letter-spacing="2">CORRIDOR</text>
-          <path d="M295 450 H395" stroke="#475569" stroke-width="2.5" stroke-dasharray="8 6" />
-          <path d="M385 443 L397 450 L385 457" fill="none" stroke="#475569" stroke-width="2.5" />
-
-          <!-- Vertical Corridor (Left of Auditorium) -->
-          <rect x="405" y="236" width="110" height="190" fill="#eef5f9" stroke="#94a3b8" stroke-width="3" />
-          <text x="460" y="335" text-anchor="middle" font-size="20" font-weight="800" fill="#334155" transform="rotate(-90 460 335)" letter-spacing="2">CORRIDOR</text>
-          <path d="M460 398 V375" stroke="#334155" stroke-width="2.5" stroke-dasharray="6 5" />
-          <path d="M453 383 L460 372 L467 383" fill="none" stroke="#334155" stroke-width="2.5" />
-
-          <!-- Secondary Path (Right of Auditorium) -->
-          <rect x="785" y="236" width="115" height="225" fill="#eef5f9" stroke="#94a3b8" stroke-width="3" />
-          <text x="832" y="345" text-anchor="middle" font-size="18" font-weight="800" fill="#334155" transform="rotate(-90 832 345)">SECONDARY</text>
-          <text x="854" y="345" text-anchor="middle" font-size="18" font-weight="800" fill="#334155" transform="rotate(-90 854 345)">PATH</text>
-          <path d="M843 438 V405" stroke="#334155" stroke-width="2.5" stroke-dasharray="6 5" />
-          <path d="M836 413 L843 402 L850 413" fill="none" stroke="#334155" stroke-width="2.5" />
-
-          <!-- Corridor Passage (~5-10m) -->
-          <text id="mapPassageLabel" x="945" y="456" text-anchor="middle" font-size="17" font-weight="800" fill="#1e293b">CORRIDOR</text>
-          <text id="mapPassageSub" x="945" y="478" text-anchor="middle" font-size="17" font-weight="800" fill="#1e293b">PASSAGE</text>
-          <text x="945" y="499" text-anchor="middle" font-size="15" font-weight="600" fill="#475569">(~5-10m)</text>
-          <path d="M1006 468 H1044" stroke="#334155" stroke-width="2.5" stroke-dasharray="7 6" />
-          <path d="M1035 461 L1047 468 L1035 475" fill="none" stroke="#334155" stroke-width="2.5" />
-
-          <!-- Main Straight Corridor -->
-          <text id="mapMainCorrLabel" x="1185" y="468" text-anchor="middle" font-size="18" font-weight="800" fill="#1e293b" letter-spacing="0.8">MAIN STRAIGHT CORRIDOR</text>
-          <path d="M1325 468 H1440" stroke="#334155" stroke-width="2.5" stroke-dasharray="8 6" />
-          <path d="M1430 461 L1442 468 L1430 475" fill="none" stroke="#334155" stroke-width="2.5" />
-
+          <!-- Layer 2: Rooms -->
           <!-- RELISH (CAFETERIA) -->
           <g class="room-zone" data-id="relish_cafeteria">
-            <rect class="room-shape" x="97" y="236" width="308" height="182" fill="#fde3bf" stroke="#7c8b99" stroke-width="4" />
-            <!-- Tables & chairs decor -->
-            <circle cx="150" cy="278" r="20" fill="#f6c78d" stroke="#8a5a2b" stroke-width="2.5" />
-            <circle cx="222" cy="278" r="20" fill="#f6c78d" stroke="#8a5a2b" stroke-width="2.5" />
-            <rect x="108" y="388" width="96" height="20" rx="6" fill="#f6c78d" stroke="#8a5a2b" stroke-width="2.5" />
-            <rect x="330" y="264" width="62" height="114" rx="8" fill="#f6c78d" stroke="#8a5a2b" stroke-width="2.5" />
-            <circle cx="310" cy="290" r="8" fill="#fff7ed" stroke="#8a5a2b" stroke-width="2" />
-            <circle cx="310" cy="322" r="8" fill="#fff7ed" stroke="#8a5a2b" stroke-width="2" />
-            <circle cx="310" cy="354" r="8" fill="#fff7ed" stroke="#8a5a2b" stroke-width="2" />
-            <text id="mapRelishTitle" x="242" y="338" text-anchor="middle" font-size="22" font-weight="800" fill="#1e293b">RELISH</text>
-            <text id="mapRelishSub" x="242" y="366" text-anchor="middle" font-size="16" font-weight="700" fill="#334155">(CAFETERIA)</text>
+            <rect class="room-shape" x="96" y="232" width="316" height="182" fill="#fde3bf" stroke="#7c8b99" stroke-width="3.5" />
+            <circle cx="146" cy="274" r="18" fill="#f6c78d" stroke="#8a5a2b" stroke-width="2" opacity="0.85" />
+            <circle cx="212" cy="274" r="18" fill="#f6c78d" stroke="#8a5a2b" stroke-width="2" opacity="0.85" />
+            <rect x="108" y="388" width="94" height="18" rx="6" fill="#f6c78d" stroke="#8a5a2b" stroke-width="2" opacity="0.85" />
+            <rect x="336" y="264" width="60" height="110" rx="8" fill="#f6c78d" stroke="#8a5a2b" stroke-width="2" opacity="0.85" />
+            <text x="254" y="330" text-anchor="middle" font-size="22" font-weight="800" fill="#1e293b">RELISH</text>
+            <text x="254" y="356" text-anchor="middle" font-size="15" font-weight="700" fill="#475569">(CAFETERIA)</text>
           </g>
 
           <!-- ROOM 52 - IoT -->
           <g class="room-zone" data-id="room_52_iot">
-            <rect class="room-shape" x="97" y="480" width="286" height="273" fill="#cfeff5" stroke="#7c8b99" stroke-width="4" />
-            <!-- Desks & PCB icon -->
-            <rect x="138" y="492" width="44" height="34" rx="4" fill="#e2f6fa" stroke="#475569" stroke-width="2.5" />
-            <rect x="205" y="492" width="44" height="34" rx="4" fill="#e2f6fa" stroke="#475569" stroke-width="2.5" />
-            <rect x="272" y="492" width="44" height="34" rx="4" fill="#e2f6fa" stroke="#475569" stroke-width="2.5" />
-            <rect x="138" y="704" width="44" height="36" rx="4" fill="#e2f6fa" stroke="#475569" stroke-width="2.5" />
-            <rect x="205" y="704" width="44" height="36" rx="4" fill="#e2f6fa" stroke="#475569" stroke-width="2.5" />
-            <rect x="272" y="704" width="44" height="36" rx="4" fill="#e2f6fa" stroke="#475569" stroke-width="2.5" />
-            <rect x="328" y="692" width="42" height="42" rx="6" fill="#99f6e4" stroke="#0f766e" stroke-width="2.5" />
-            <text id="mapIotTitle" x="235" y="622" text-anchor="middle" font-size="24" font-weight="800" fill="#0f172a">ROOM 52 - IoT</text>
+            <rect class="room-shape" x="96" y="494" width="286" height="258" fill="#cfeff5" stroke="#7c8b99" stroke-width="3.5" />
+            <rect x="136" y="506" width="44" height="28" rx="4" fill="#e6f7fa" stroke="#64748b" stroke-width="2" />
+            <rect x="217" y="506" width="44" height="28" rx="4" fill="#e6f7fa" stroke="#64748b" stroke-width="2" />
+            <rect x="298" y="506" width="44" height="28" rx="4" fill="#e6f7fa" stroke="#64748b" stroke-width="2" />
+            <rect x="136" y="712" width="44" height="28" rx="4" fill="#e6f7fa" stroke="#64748b" stroke-width="2" />
+            <rect x="217" y="712" width="44" height="28" rx="4" fill="#e6f7fa" stroke="#64748b" stroke-width="2" />
+            <rect x="298" y="712" width="44" height="28" rx="4" fill="#e6f7fa" stroke="#64748b" stroke-width="2" />
+            <text x="239" y="632" text-anchor="middle" font-size="24" font-weight="800" fill="#0f172a">ROOM 52 - IoT</text>
           </g>
 
           <!-- AUDITORIUM -->
           <g class="room-zone" data-id="auditorium">
-            <rect class="room-shape" x="515" y="236" width="270" height="225" fill="#e3d8f5" stroke="#7c8b99" stroke-width="4" />
-            <!-- Curved seating rows -->
-            <path d="M545 278 Q650 250 755 278 L742 308 Q650 284 558 308 Z" fill="#cbb7ee" stroke="#5b21b6" stroke-width="2" />
-            <path d="M540 322 Q650 292 760 322 L748 354 Q650 328 552 354 Z" fill="#cbb7ee" stroke="#5b21b6" stroke-width="2" />
-            <path d="M538 368 Q650 338 762 368 L752 402 Q650 374 548 402 Z" fill="#cbb7ee" stroke="#5b21b6" stroke-width="2" />
-            <text id="mapAudLabel" x="650" y="346" text-anchor="middle" font-size="22" font-weight="800" fill="#1e293b">AUDITORIUM</text>
+            <rect class="room-shape" x="510" y="232" width="280" height="224" fill="#e3d8f5" stroke="#7c8b99" stroke-width="3.5" />
+            <path d="M545 276 Q650 248 755 276 L745 304 Q650 280 555 304 Z" fill="#d1c1ee" stroke="#6d28d9" stroke-width="1.8" />
+            <path d="M542 322 Q650 294 758 322 L748 352 Q650 326 552 352 Z" fill="#d1c1ee" stroke="#6d28d9" stroke-width="1.8" />
+            <path d="M540 370 Q650 342 760 370 L752 402 Q650 374 548 402 Z" fill="#d1c1ee" stroke="#6d28d9" stroke-width="1.8" />
+            <text x="650" y="344" text-anchor="middle" font-size="22" font-weight="800" fill="#1e293b">AUDITORIUM</text>
           </g>
 
           <!-- ROOM 07 -->
           <g class="room-zone" data-id="room_07">
-            <rect class="room-shape" x="900" y="236" width="182" height="189" fill="#f7f4e8" stroke="#7c8b99" stroke-width="4" />
-            <text id="mapR07Label" x="991" y="338" text-anchor="middle" font-size="22" font-weight="800" fill="#1e293b">ROOM 07</text>
+            <rect class="room-shape" x="894" y="232" width="188" height="184" fill="#f7f4e8" stroke="#7c8b99" stroke-width="3.5" />
+            <text x="988" y="332" text-anchor="middle" font-size="22" font-weight="800" fill="#1e293b">ROOM 07</text>
           </g>
 
           <!-- ROOM 06 -->
           <g class="room-zone" data-id="room_06">
-            <rect class="room-shape" x="1082" y="236" width="168" height="189" fill="#f7f4e8" stroke="#7c8b99" stroke-width="4" />
-            <text id="mapR06Label" x="1166" y="338" text-anchor="middle" font-size="22" font-weight="800" fill="#1e293b">ROOM 06</text>
+            <rect class="room-shape" x="1082" y="232" width="170" height="184" fill="#f7f4e8" stroke="#7c8b99" stroke-width="3.5" />
+            <text x="1167" y="332" text-anchor="middle" font-size="22" font-weight="800" fill="#1e293b">ROOM 06</text>
           </g>
 
           <!-- ROOM 05 -->
           <g class="room-zone" data-id="room_05">
-            <rect class="room-shape" x="1250" y="236" width="138" height="189" fill="#f7f4e8" stroke="#7c8b99" stroke-width="4" />
-            <text id="mapR05Label" x="1319" y="338" text-anchor="middle" font-size="22" font-weight="800" fill="#1e293b">ROOM 05</text>
+            <rect class="room-shape" x="1252" y="232" width="138" height="184" fill="#f7f4e8" stroke="#7c8b99" stroke-width="3.5" />
+            <text x="1321" y="332" text-anchor="middle" font-size="22" font-weight="800" fill="#1e293b">ROOM 05</text>
           </g>
 
           <!-- GRAB DOOR -->
           <g class="room-zone" data-id="grab_door">
-            <rect class="room-shape" x="1388" y="236" width="127" height="189" fill="#edf2f7" stroke="#7c8b99" stroke-width="4" />
-            <text id="mapGrabTop" x="1451" y="324" text-anchor="middle" font-size="21" font-weight="800" fill="#1e293b">GRAB</text>
-            <text id="mapGrabBot" x="1451" y="352" text-anchor="middle" font-size="21" font-weight="800" fill="#1e293b">DOOR</text>
+            <rect class="room-shape" x="1390" y="232" width="114" height="184" fill="#edf2f7" stroke="#7c8b99" stroke-width="3.5" />
+            <text x="1447" y="318" text-anchor="middle" font-size="20" font-weight="800" fill="#1e293b">GRAB</text>
+            <text x="1447" y="346" text-anchor="middle" font-size="20" font-weight="800" fill="#1e293b">DOOR</text>
           </g>
 
           <!-- RECEPTION DESK -->
           <g class="room-zone" data-id="start">
-            <path class="room-shape" d="M402 532 C465 532 496 588 496 644 C496 700 465 745 402 745 L402 698 C435 698 450 672 450 644 C450 615 435 582 402 582 Z"
-                  fill="#dbe6ef" stroke="#475569" stroke-width="4" />
-            <text id="mapDeskLabel" x="424" y="788" text-anchor="middle" font-size="18" font-weight="800" fill="#1e293b">RECEPTION</text>
-            <text x="424" y="810" text-anchor="middle" font-size="18" font-weight="800" fill="#1e293b">DESK</text>
+            <path class="room-shape" d="M406 544 C462 544 490 592 490 644 C490 696 462 738 406 738 L406 696 C434 696 448 672 448 644 C448 616 434 586 406 586 Z"
+                  fill="#dbe6ef" stroke="#475569" stroke-width="3.5" />
+            <text x="425" y="782" text-anchor="middle" font-size="16" font-weight="800" fill="#1e293b">RECEPTION</text>
+            <text x="425" y="802" text-anchor="middle" font-size="16" font-weight="800" fill="#1e293b">DESK</text>
           </g>
 
           <!-- LOUNGE & SEATING AREA -->
           <g>
-            <rect x="652" y="558" width="128" height="32" rx="8" fill="#d9b382" stroke="#7c5832" stroke-width="2.5" />
-            <rect x="635" y="618" width="34" height="72" rx="8" fill="#d9b382" stroke="#7c5832" stroke-width="2.5" />
-            <rect x="765" y="618" width="34" height="72" rx="8" fill="#d9b382" stroke="#7c5832" stroke-width="2.5" />
-            <rect x="682" y="622" width="70" height="58" rx="8" fill="#e6cfa8" stroke="#7c5832" stroke-width="2.5" />
-            <rect x="652" y="704" width="128" height="30" rx="8" fill="#d9b382" stroke="#7c5832" stroke-width="2.5" />
-            <text id="mapLoungeLabel" x="838" y="638" text-anchor="middle" font-size="18" font-weight="800" fill="#1e293b">LOUNGE &amp;</text>
-            <text id="mapLoungeSub" x="838" y="662" text-anchor="middle" font-size="18" font-weight="800" fill="#1e293b">SEATING AREA</text>
+            <rect x="652" y="576" width="118" height="26" rx="7" fill="#d9b382" stroke="#7c5832" stroke-width="2" />
+            <rect x="636" y="624" width="30" height="62" rx="7" fill="#d9b382" stroke="#7c5832" stroke-width="2" />
+            <rect x="754" y="624" width="30" height="62" rx="7" fill="#d9b382" stroke="#7c5832" stroke-width="2" />
+            <rect x="678" y="628" width="64" height="52" rx="7" fill="#e6cfa8" stroke="#7c5832" stroke-width="2" />
+            <rect x="652" y="706" width="118" height="26" rx="7" fill="#d9b382" stroke="#7c5832" stroke-width="2" />
+            <text x="844" y="644" text-anchor="middle" font-size="17" font-weight="800" fill="#334155">LOUNGE &amp;</text>
+            <text x="844" y="666" text-anchor="middle" font-size="17" font-weight="800" fill="#334155">SEATING</text>
           </g>
 
           <!-- LARGE ELECTRICAL LAB -->
           <g class="room-zone" data-id="large_electrical_lab">
-            <rect class="room-shape" x="920" y="516" width="225" height="237" fill="#dcebf7" stroke="#7c8b99" stroke-width="4" />
-            <rect x="955" y="530" width="78" height="36" rx="5" fill="#f1f5f9" stroke="#475569" stroke-width="2.5" />
-            <rect x="1048" y="530" width="78" height="36" rx="5" fill="#f1f5f9" stroke="#475569" stroke-width="2.5" />
-            <rect x="945" y="698" width="76" height="42" rx="5" fill="#f1f5f9" stroke="#475569" stroke-width="2.5" />
-            <rect x="1042" y="698" width="84" height="42" rx="5" fill="#f1f5f9" stroke="#475569" stroke-width="2.5" />
-            <text id="mapElecTop" x="1032" y="622" text-anchor="middle" font-size="21" font-weight="800" fill="#0f172a">LARGE</text>
-            <text id="mapElecMid" x="1032" y="648" text-anchor="middle" font-size="21" font-weight="800" fill="#0f172a">ELECTRICAL LAB</text>
+            <rect class="room-shape" x="920" y="522" width="224" height="230" fill="#dcebf7" stroke="#7c8b99" stroke-width="3.5" />
+            <rect x="952" y="534" width="76" height="28" rx="5" fill="#f1f5f9" stroke="#64748b" stroke-width="2" />
+            <rect x="1044" y="534" width="76" height="28" rx="5" fill="#f1f5f9" stroke="#64748b" stroke-width="2" />
+            <rect x="944" y="712" width="76" height="30" rx="5" fill="#f1f5f9" stroke="#64748b" stroke-width="2" />
+            <rect x="1042" y="712" width="80" height="30" rx="5" fill="#f1f5f9" stroke="#64748b" stroke-width="2" />
+            <text x="1032" y="630" text-anchor="middle" font-size="20" font-weight="800" fill="#0f172a">LARGE</text>
+            <text x="1032" y="655" text-anchor="middle" font-size="20" font-weight="800" fill="#0f172a">ELECTRICAL LAB</text>
           </g>
 
           <!-- LOST & FOUND (TINY) -->
           <g class="room-zone" data-id="lost_and_found">
-            <rect class="room-shape" x="1145" y="516" width="98" height="118" fill="#dbe6ef" stroke="#7c8b99" stroke-width="4" />
-            <text id="mapLost1" x="1194" y="556" text-anchor="middle" font-size="16" font-weight="800" fill="#0f172a">LOST &amp;</text>
-            <text id="mapLost2" x="1194" y="578" text-anchor="middle" font-size="16" font-weight="800" fill="#0f172a">FOUND</text>
-            <text id="mapLost3" x="1194" y="600" text-anchor="middle" font-size="15" font-weight="700" fill="#334155">(TINY)</text>
+            <rect class="room-shape" x="1144" y="522" width="98" height="118" fill="#dbe6ef" stroke="#7c8b99" stroke-width="3.5" />
+            <text x="1193" y="562" text-anchor="middle" font-size="15" font-weight="800" fill="#0f172a">LOST &amp;</text>
+            <text x="1193" y="583" text-anchor="middle" font-size="15" font-weight="800" fill="#0f172a">FOUND</text>
+            <text x="1193" y="604" text-anchor="middle" font-size="14" font-weight="700" fill="#475569">(TINY)</text>
           </g>
 
           <!-- CLINIC -->
           <g class="room-zone" data-id="clinic">
-            <rect class="room-shape" x="1243" y="516" width="272" height="237" fill="#bfe8dc" stroke="#7c8b99" stroke-width="4" />
-            <!-- Red Cross -->
-            <rect x="1364" y="575" width="30" height="72" rx="4" fill="#dc2626" />
-            <rect x="1343" y="596" width="72" height="30" rx="4" fill="#dc2626" />
-            <text id="mapClinicLabel" x="1379" y="688" text-anchor="middle" font-size="23" font-weight="800" fill="#0f172a">CLINIC</text>
+            <rect class="room-shape" x="1242" y="522" width="262" height="230" fill="#bfe8dc" stroke="#7c8b99" stroke-width="3.5" />
+            <rect x="1359" y="578" width="28" height="66" rx="4" fill="#dc2626" />
+            <rect x="1340" y="597" width="66" height="28" rx="4" fill="#dc2626" />
+            <text x="1373" y="688" text-anchor="middle" font-size="22" font-weight="800" fill="#0f172a">CLINIC</text>
           </g>
 
           <!-- MAIN ENTRANCE -->
-          <rect x="528" y="753" width="136" height="82" fill="#e6eef4" stroke="#64748b" stroke-width="4" />
-          <text id="mapEntranceLabel" x="596" y="874" text-anchor="middle" font-size="22" font-weight="800" fill="#0f172a">MAIN ENTRANCE</text>
+          <rect x="528" y="752" width="136" height="86" fill="#e6eef4" stroke="#64748b" stroke-width="3.5" />
+          <text x="596" y="874" text-anchor="middle" font-size="21" font-weight="800" fill="#0f172a">MAIN ENTRANCE</text>
 
-          <!-- YOU ARE HERE Marker -->
-          <path d="M562 678 C562 652 598 652 598 678 C598 702 580 726 580 726 C580 726 562 702 562 678 Z" fill="#dc2626" />
-          <circle cx="580" cy="677" r="7" fill="#ffffff" />
-          <text id="mapHereLabel" x="580" y="746" text-anchor="middle" font-size="16" font-weight="800" fill="#991b1b">YOU ARE HERE</text>
+          <!-- Layer 3: Clean Corridor Labels (No overlapping boxes) -->
+          <text x="650" y="514" text-anchor="middle" font-size="21" font-weight="800" fill="#334155" letter-spacing="1.2">GRAND RECEPTION HALL</text>
+          <text x="235" y="458" text-anchor="middle" font-size="16" font-weight="700" fill="#475569" letter-spacing="1.5">CORRIDOR</text>
+          <text x="461" y="332" text-anchor="middle" font-size="17" font-weight="800" fill="#475569" transform="rotate(-90 461 332)" letter-spacing="1.5">CORRIDOR</text>
+          <text x="842" y="332" text-anchor="middle" font-size="16" font-weight="800" fill="#475569" transform="rotate(-90 842 332)">SECONDARY PATH</text>
+          <text x="962" y="468" text-anchor="middle" font-size="15" font-weight="800" fill="#334155">PASSAGE (~5-10m)</text>
+          <text x="1245" y="468" text-anchor="middle" font-size="17" font-weight="800" fill="#334155" letter-spacing="0.8">MAIN STRAIGHT CORRIDOR</text>
 
-          <!-- MAP LEGEND -->
+          <!-- Layer 4: MAP LEGEND -->
           <g transform="translate(1132, 774)">
             <rect x="0" y="0" width="383" height="114" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-width="2.5" />
-            <text x="16" y="26" font-size="17" font-weight="800" fill="#0f172a">MAP LEGEND</text>
-            <rect x="16" y="40" width="22" height="18" fill="#fde3bf" stroke="#64748b" stroke-width="1.5" />
-            <text x="46" y="55" font-size="15" font-weight="600" fill="#1e293b">Cafeteria</text>
-            <rect x="16" y="65" width="22" height="18" fill="#cfeff5" stroke="#64748b" stroke-width="1.5" />
-            <text x="46" y="80" font-size="15" font-weight="600" fill="#1e293b">IoT Lab</text>
-            <rect x="16" y="90" width="22" height="18" fill="#e3d8f5" stroke="#64748b" stroke-width="1.5" />
-            <text x="46" y="105" font-size="15" font-weight="600" fill="#1e293b">Auditorium</text>
+            <text x="16" y="26" font-size="16" font-weight="800" fill="#0f172a">MAP LEGEND</text>
+            <rect x="16" y="40" width="20" height="16" fill="#fde3bf" stroke="#64748b" stroke-width="1.5" />
+            <text x="44" y="54" font-size="14" font-weight="600" fill="#1e293b">Cafeteria</text>
+            <rect x="16" y="65" width="20" height="16" fill="#cfeff5" stroke="#64748b" stroke-width="1.5" />
+            <text x="44" y="79" font-size="14" font-weight="600" fill="#1e293b">IoT Lab</text>
+            <rect x="16" y="90" width="20" height="16" fill="#e3d8f5" stroke="#64748b" stroke-width="1.5" />
+            <text x="44" y="104" font-size="14" font-weight="600" fill="#1e293b">Auditorium</text>
 
-            <rect x="132" y="40" width="22" height="18" fill="#f7f4e8" stroke="#64748b" stroke-width="1.5" />
-            <text x="162" y="55" font-size="15" font-weight="600" fill="#1e293b">Rooms</text>
-            <rect x="132" y="65" width="22" height="18" fill="#dcebf7" stroke="#64748b" stroke-width="1.5" />
-            <text x="162" y="80" font-size="15" font-weight="600" fill="#1e293b">Electrical Lab</text>
+            <rect x="132" y="40" width="20" height="16" fill="#f7f4e8" stroke="#64748b" stroke-width="1.5" />
+            <text x="160" y="54" font-size="14" font-weight="600" fill="#1e293b">Rooms</text>
+            <rect x="132" y="65" width="20" height="16" fill="#dcebf7" stroke="#64748b" stroke-width="1.5" />
+            <text x="160" y="79" font-size="14" font-weight="600" fill="#1e293b">Electrical Lab</text>
 
-            <rect x="274" y="40" width="22" height="18" fill="#dbe6ef" stroke="#64748b" stroke-width="1.5" />
-            <text x="304" y="55" font-size="15" font-weight="600" fill="#1e293b">Lost &amp; Found</text>
-            <rect x="274" y="65" width="22" height="18" fill="#bfe8dc" stroke="#64748b" stroke-width="1.5" />
-            <text x="304" y="80" font-size="15" font-weight="600" fill="#1e293b">Clinic</text>
-            <rect x="274" y="90" width="22" height="18" fill="#e6eef4" stroke="#64748b" stroke-width="1.5" />
-            <text x="304" y="105" font-size="15" font-weight="600" fill="#1e293b">Reception</text>
+            <rect x="274" y="40" width="20" height="16" fill="#dbe6ef" stroke="#64748b" stroke-width="1.5" />
+            <text x="302" y="54" font-size="14" font-weight="600" fill="#1e293b">Lost &amp; Found</text>
+            <rect x="274" y="65" width="20" height="16" fill="#bfe8dc" stroke="#64748b" stroke-width="1.5" />
+            <text x="302" y="79" font-size="14" font-weight="600" fill="#1e293b">Clinic</text>
+            <rect x="274" y="90" width="20" height="16" fill="#e6eef4" stroke="#64748b" stroke-width="1.5" />
+            <text x="302" y="104" font-size="14" font-weight="600" fill="#1e293b">Reception</text>
           </g>
 
-          <!-- Route Line -->
+          <!-- Layer 5: Dynamic Route Line -->
           <polyline id="routeLine" points="" fill="none" stroke="#0f766e" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" class="path-line" />
+
+          <!-- Dynamic Origin Marker ("YOU ARE HERE" / "إنت هنا") -->
+          <g id="here-marker" transform="translate(580, 680)">
+            <path d="M-18 -2 C-18 -28 18 -28 18 -2 C18 22 0 46 0 46 C0 46 -18 22 -18 -2 Z" fill="#dc2626" stroke="#ffffff" stroke-width="2.5" />
+            <circle cx="0" cy="-3" r="6.5" fill="#ffffff" />
+            <text id="mapHereLabel" x="0" y="65" text-anchor="middle" font-size="15" font-weight="800" fill="#991b1b">إنت هنا</text>
+          </g>
 
           <!-- Animated UniCat Avatar -->
           <g id="unicat-avatar" transform="translate(580, 680)">
             <g class="cat-bob">
-              <circle cx="0" cy="0" r="30" fill="#0f766e" stroke="#ffffff" stroke-width="4" />
-              <polygon points="-20,-18 -10,-35 -2,-20" fill="#0f766e" stroke="#ffffff" stroke-width="2.5" />
-              <polygon points="20,-18 10,-35 2,-20" fill="#0f766e" stroke="#ffffff" stroke-width="2.5" />
-              <text x="0" y="10" text-anchor="middle" font-size="30">🐱</text>
+              <circle cx="0" cy="0" r="28" fill="#0f766e" stroke="#ffffff" stroke-width="4" />
+              <polygon points="-19,-17 -9,-33 -2,-19" fill="#0f766e" stroke="#ffffff" stroke-width="2.5" />
+              <polygon points="19,-17 9,-33 2,-19" fill="#0f766e" stroke="#ffffff" stroke-width="2.5" />
+              <text x="0" y="9" text-anchor="middle" font-size="28">🐱</text>
             </g>
           </g>
         </svg>
@@ -403,19 +375,19 @@
   <script>
     const nodes = {
       start: { x: 580, y: 680 },
-      hall_center: { x: 580, y: 492 },
-      west_hall: { x: 350, y: 492 },
-      relish_cafeteria: { x: 242, y: 418 },
-      room_52_iot: { x: 235, y: 540 },
-      auditorium: { x: 650, y: 460 },
-      east_hall: { x: 960, y: 492 },
-      room_07: { x: 991, y: 425 },
-      room_06: { x: 1166, y: 425 },
-      room_05: { x: 1319, y: 425 },
-      grab_door: { x: 1451, y: 425 },
-      large_electrical_lab: { x: 1032, y: 516 },
-      lost_and_found: { x: 1194, y: 516 },
-      clinic: { x: 1379, y: 516 }
+      hall_center: { x: 580, y: 486 },
+      west_hall: { x: 320, y: 486 },
+      relish_cafeteria: { x: 254, y: 414 },
+      room_52_iot: { x: 239, y: 494 },
+      auditorium: { x: 650, y: 456 },
+      east_hall: { x: 960, y: 486 },
+      room_07: { x: 988, y: 416 },
+      room_06: { x: 1167, y: 416 },
+      room_05: { x: 1321, y: 416 },
+      grab_door: { x: 1447, y: 416 },
+      large_electrical_lab: { x: 1032, y: 522 },
+      lost_and_found: { x: 1193, y: 522 },
+      clinic: { x: 1373, y: 522 }
     };
 
     const edges = {
@@ -441,9 +413,10 @@
         voiceBtn: '🎤 اسمعني', speakBtn: '🔊 اسمع', replayBtn: 'إعادة 🔄', qrBtn: 'QR',
         fromLabel: 'من فين؟', toLabel: 'رايح فين؟',
         searchPlaceholder: 'وديني 07، العيادة، IoT', goBtn: 'روح',
-        dirTitle: 'خطوات الطريق', emptyDirText: 'اختار الوجهة وهتظهر الخطوات هنا.',
-        legendReception: 'الاستقبال', legendRoute: 'المسار', mapHint: 'دوس على القطة أو أي قاعة',
+        dirTitle: 'خطوات الطريق', emptyDirText: 'اختار البداية والوجهة وهتظهر الخطوات هنا.',
+        legendOrigin: 'مكانك الحالي', legendRoute: 'المسار', mapHint: 'دوس على القطة أو أي قاعة',
         qrTitle: 'QR الخريطة', qrDesc: 'يفتح الخريطة والمسار مباشرة', closeQrBtn: 'إغلاق',
+        mapHereLabel: 'إنت هنا',
         places: {
           start: 'الاستقبال', room_52_iot: 'قاعة 52 IoT', relish_cafeteria: 'كافتيريا ريليش',
           auditorium: 'المدرج', room_07: 'قاعة 07', room_06: 'قاعة 06', room_05: 'قاعة 05',
@@ -473,9 +446,10 @@
         voiceBtn: '🎤 Listen', speakBtn: '🔊 Speak', replayBtn: 'Replay 🔄', qrBtn: 'QR',
         fromLabel: 'From', toLabel: 'To',
         searchPlaceholder: 'Take me to 07, clinic, IoT', goBtn: 'Go',
-        dirTitle: 'Route Steps', emptyDirText: 'Pick a destination to see steps.',
-        legendReception: 'Reception', legendRoute: 'Route', mapHint: 'Tap the cat or any room',
+        dirTitle: 'Route Steps', emptyDirText: 'Pick start and destination to see steps.',
+        legendOrigin: 'You Are Here', legendRoute: 'Route', mapHint: 'Tap the cat or any room',
         qrTitle: 'Map QR', qrDesc: 'Opens the map and route directly', closeQrBtn: 'Close',
+        mapHereLabel: 'YOU ARE HERE',
         places: {
           start: 'Reception', room_52_iot: 'Room 52 IoT', relish_cafeteria: 'Relish Cafeteria',
           auditorium: 'Auditorium', room_07: 'Room 07', room_06: 'Room 06', room_05: 'Room 05',
@@ -526,6 +500,22 @@
       toSel.value = lastDest || 'room_07';
     }
 
+    function updateOriginMarker(fromId) {
+      const p = nodes[fromId] || nodes.start;
+      const marker = document.getElementById('here-marker');
+      const label = document.getElementById('mapHereLabel');
+      const pack = getUiPack();
+      const placeName = langMode === 'both'
+        ? `${i18n.ar.places[fromId]} / ${i18n.en.places[fromId]}`
+        : pack.places[fromId];
+
+      // Keep marker safely inside the SVG bounds
+      const clampedX = Math.max(120, Math.min(1480, p.x));
+      const clampedY = Math.max(270, Math.min(720, p.y));
+      marker.setAttribute('transform', `translate(${clampedX}, ${clampedY})`);
+      label.textContent = fromId === 'start' ? pack.mapHereLabel : `${pack.mapHereLabel} (${placeName})`;
+    }
+
     function applyLanguage() {
       const pack = getUiPack();
       const meta = i18n[langMode];
@@ -534,12 +524,12 @@
       document.body.style.fontFamily = langMode === 'en' ? "'Inter', 'Cairo', sans-serif" : "'Cairo', 'Inter', sans-serif";
 
       ['langToggle','voiceBtn','speakBtn','replayBtn','qrBtn','fromLabel','toLabel','goBtn',
-       'dirTitle','emptyDirText','legendReception','legendRoute','mapHint','qrTitle','qrDesc','closeQrBtn'].forEach(id => {
+       'dirTitle','emptyDirText','legendOrigin','legendRoute','mapHint','qrTitle','qrDesc','closeQrBtn'].forEach(id => {
         const el = document.getElementById(id);
         if (!el) return;
         if (id === 'langToggle') el.textContent = meta.toggleLabel;
-        else if (id === 'emptyDirText') el.textContent = langMode === 'both' ? 'اختار الوجهة / Pick route' : pack.emptyDirText;
-        else if (id === 'legendReception') el.textContent = langMode === 'both' ? 'الاستقبال / Reception' : pack.legendReception;
+        else if (id === 'emptyDirText') el.textContent = langMode === 'both' ? 'اختار البداية والوجهة / Pick route' : pack.emptyDirText;
+        else if (id === 'legendOrigin') el.textContent = langMode === 'both' ? 'مكانك / You Are Here' : pack.legendOrigin;
         else if (id === 'legendRoute') el.textContent = langMode === 'both' ? 'المسار / Route' : pack.legendRoute;
         else if (id === 'mapHint') el.textContent = langMode === 'both' ? 'دوس على القطة / Tap cat' : pack.mapHint;
         else el.textContent = pack[id];
@@ -552,6 +542,7 @@
       });
 
       populateSelects();
+      updateOriginMarker(currentFrom);
       if (lastDest) renderDirections(currentFrom, lastDest);
     }
 
@@ -681,9 +672,13 @@
       document.getElementById('fromSelect').value = fromId;
       document.getElementById('toSelect').value = roomId;
 
-      document.querySelectorAll('.room-zone').forEach(z => z.classList.remove('room-selected'));
+      document.querySelectorAll('.room-zone').forEach(z => z.classList.remove('room-selected', 'origin-selected'));
+      const originZone = document.querySelector(`.room-zone[data-id="${fromId}"]`);
+      if (originZone) originZone.classList.add('origin-selected');
       const activeZone = document.querySelector(`.room-zone[data-id="${roomId}"]`);
       if (activeZone) activeZone.classList.add('room-selected');
+
+      updateOriginMarker(fromId);
 
       const path = bfs(fromId, roomId);
       document.getElementById('routeLine').setAttribute('points', path.map(id => `${nodes[id].x},${nodes[id].y}`).join(' '));
@@ -757,6 +752,7 @@
 
     document.getElementById('fromSelect').addEventListener('change', (e) => {
       currentFrom = e.target.value;
+      updateOriginMarker(currentFrom);
       navigateTo(lastDest || document.getElementById('toSelect').value, currentFrom);
     });
     document.getElementById('toSelect').addEventListener('change', (e) => navigateTo(e.target.value, currentFrom, { autoSpeak: true }));
